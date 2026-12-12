@@ -21,7 +21,7 @@ const EventCard = ({ event }) => {
         <article className="event-card group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
             <Link to={`/events/${event._id}`} className="block focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-300" aria-label={`View details for ${event.title}`}>
                 <div className="relative h-56 overflow-hidden bg-slate-100">
-                    <EventImage src={event.image} alt={`${event.title} event artwork`} containerClassName="relative block h-full w-full" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallbackLabel={event.category} />
+                    <EventImage src={event.image} alt={`${event.title}, ${event.category} event photograph`} containerClassName="relative block h-full w-full" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallbackLabel={`${event.category} event photo unavailable`} />
                     <span className="absolute left-4 top-4 z-20 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-violet-800 shadow-sm">{event.category}</span>
                     {event.demoId && <span className="absolute bottom-4 left-4 z-20 rounded-full bg-slate-950/85 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Demo listing</span>}
                     {soldOut && <span className="absolute right-4 top-4 z-20 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Sold out</span>}

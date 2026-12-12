@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import EventImage from '../components/EventImage';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -46,7 +47,7 @@ const Login = () => {
 
     return (
         <div className="mx-auto my-8 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[.9fr_1.1fr]">
-            <section className="relative hidden min-h-[620px] overflow-hidden bg-slate-950 p-9 text-white lg:flex lg:flex-col lg:justify-between"><img src="/images/events/eventora-demo-02-01.svg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-violet-950/25" /><Link to="/" className="relative z-10 text-xl font-black">Eventora</Link><div className="relative z-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet-200">Good things happen together</p><h2 className="mt-3 text-4xl font-black leading-tight">Make space for the moments that matter.</h2><p className="mt-4 max-w-sm text-sm leading-6 text-slate-200">Find a new idea, meet your people, and keep every event memory in one place.</p></div><p className="relative z-10 text-xs text-white/70">Discover experiences across India · IST event schedules</p></section>
+            <section className="relative isolate hidden min-h-[620px] overflow-hidden bg-slate-950 p-9 text-white lg:flex lg:flex-col lg:justify-between"><EventImage src="/images/events/eventora-demo-02-01.svg" alt="" containerClassName="absolute inset-0" className="h-full w-full object-cover opacity-65" fallbackLabel="Live event photography" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-violet-950/20" /><Link to="/" className="relative z-10 text-xl font-black">Eventora</Link><div className="relative z-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet-200">Good things happen together</p><h2 className="mt-3 text-4xl font-black leading-tight">Make space for the moments that matter.</h2><p className="mt-4 max-w-sm text-sm leading-6 text-slate-200">Find a new idea, meet your people, and keep every event memory in one place.</p></div><p className="relative z-10 text-xs text-white/70">Discover experiences across India · IST event schedules</p></section>
             <div className="mx-auto w-full max-w-md px-6 py-8 sm:px-10 sm:py-12">
             <div className="text-center mb-8">
                 <p className="eyebrow">Good to see you again</p>

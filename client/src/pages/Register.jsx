@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import EventImage from '../components/EventImage';
 
 const Register = () => {
     const [name, setName] = useState('');
@@ -37,7 +38,9 @@ const Register = () => {
     };
 
     return (
-        <div className="max-w-md mx-auto mt-16 bg-white p-8 rounded-xl shadow-lg border border-gray-100">
+        <div className="mx-auto my-8 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[.9fr_1.1fr]">
+            <section className="relative isolate hidden min-h-[620px] overflow-hidden bg-slate-950 p-9 text-white lg:flex lg:flex-col lg:justify-between"><EventImage src="/images/events/eventora-demo-01-03.svg" alt="" containerClassName="absolute inset-0" className="h-full w-full object-cover opacity-65" fallbackLabel="Creative event photography" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-violet-950/20" /><Link to="/" className="relative z-10 text-xl font-black">Eventora</Link><div className="relative z-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet-200">Find your next favorite day</p><h2 className="mt-3 text-4xl font-black leading-tight">Good things happen when we get together.</h2><p className="mt-4 max-w-sm text-sm leading-6 text-slate-200">Save the events you love and keep your plans in one welcoming place.</p></div><p className="relative z-10 text-xs text-white/70">Fictional event listings are clearly marked in the demo.</p></section>
+            <div className="mx-auto w-full max-w-md px-6 py-8 sm:px-10 sm:py-12">
             <div className="text-center mb-8">
                 <p className="eyebrow">A little more Eventora</p>
                 <h2 className="mt-2 text-3xl font-extrabold text-slate-950 mb-2">Create your account</h2>
@@ -113,6 +116,7 @@ const Register = () => {
                     Already have an account? <Link to="/login" className="font-bold text-violet-700 hover:underline">Sign in</Link>
                 </p>
             )}
+            </div>
         </div>
     );
 };

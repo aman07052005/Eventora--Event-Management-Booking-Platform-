@@ -4,15 +4,17 @@ const http = require('node:http');
 const { loadConfig } = require('../config');
 const { createApp } = require('../app');
 
-test('production app serves the SPA, SVGs, hardens responses, and keeps unknown API routes JSON', async () => {
+test('production app serves the SPA, SVG and WebP photos, hardens responses, and keeps unknown API routes JSON', async () => {
     const config = loadConfig({ NODE_ENV: 'production', PORT: '10000', MONGO_URI: 'mongodb://app:secret@127.0.0.1:27019/eventora_demo?authSource=admin', JWT_SECRET: 'x'.repeat(48), APP_ORIGIN: 'http://localhost:8088' });
     const server = http.createServer(createApp(config));
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
     try {
-        const [spa, image, unknownApi, health, registration] = await Promise.all([
+        const [spa, image, eventPhoto, cityPhoto, unknownApi, health, registration] = await Promise.all([
             fetch(`${origin}/events/example-id`),
             fetch(`${origin}/images/events/eventora-demo-01-01.svg`),
+            fetch(`${origin}/images/events/eventora-demo-01-01.webp`),
+            fetch(`${origin}/images/cities/mumbai.webp`),
             fetch(`${origin}/api/not-a-route`),
             fetch(`${origin}/api/health`),
             fetch(`${origin}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Demo', email: 'demo@example.test', password: 'not-a-real-password' }) })
@@ -23,6 +25,12 @@ test('production app serves the SPA, SVGs, hardens responses, and keeps unknown 
         assert.match(image.headers.get('content-type'), /image\/svg\+xml/);
         assert.match(image.headers.get('cache-control'), /max-age=0/);
         assert.match(image.headers.get('cache-control'), /must-revalidate/);
+        assert.equal(eventPhoto.status, 200);
+        assert.match(eventPhoto.headers.get('content-type'), /image\/webp/);
+        assert.match(eventPhoto.headers.get('cache-control'), /must-revalidate/);
+        assert.equal(cityPhoto.status, 200);
+        assert.match(cityPhoto.headers.get('content-type'), /image\/webp/);
+        assert.match(cityPhoto.headers.get('cache-control'), /must-revalidate/);
         assert.equal(unknownApi.status, 404);
         assert.match(unknownApi.headers.get('content-type'), /application\/json/);
         assert.equal((await unknownApi.json()).message, 'API route not found');
