@@ -10,7 +10,8 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const userInfo = localStorage.getItem('userInfo');
         if (userInfo) {
-            setUser(JSON.parse(userInfo));
+            try { setUser(JSON.parse(userInfo)); }
+            catch { localStorage.removeItem('userInfo'); localStorage.removeItem('token'); }
         }
         setLoading(false);
     }, []);
@@ -49,6 +50,14 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const startDemo = async (role) => {
+        const { data } = await api.post('/demo/session', { role });
+        setUser(data);
+        localStorage.setItem('userInfo', JSON.stringify(data));
+        localStorage.setItem('token', data.token);
+        return data;
+    };
+
     const logout = () => {
         setUser(null);
         localStorage.removeItem('userInfo');
@@ -56,7 +65,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, register, verifyOTP, logout, loading }}>
+        <AuthContext.Provider value={{ user, login, register, verifyOTP, startDemo, logout, loading }}>
             {!loading && children}
         </AuthContext.Provider>
     );

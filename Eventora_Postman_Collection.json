@@ -197,7 +197,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"title\": \"Tech Conference 2024\",\n    \"description\": \"A massive conference for developers\",\n    \"date\": \"2024-12-01\",\n    \"location\": \"San Francisco, CA\",\n    \"category\": \"Technology\",\n    \"totalSeats\": 100,\n    \"ticketPrice\": 500,\n    \"image\": \"https://images.unsplash.com/photo-1540575467063-178a50c2df87\"\n}"
+                            "raw": "{\n    \"title\": \"Tech Conference Demo\",\n    \"description\": \"A demonstration event for developers\",\n    \"date\": \"2027-12-01\",\n    \"location\": \"San Francisco, CA\",\n    \"category\": \"Technology\",\n    \"totalSeats\": 100,\n    \"ticketPrice\": 500,\n    \"image\": \"https://images.unsplash.com/photo-1540575467063-178a50c2df87\"\n}"
                         },
                         "url": {
                             "raw": "http://localhost:5000/api/events",

@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: eventora
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ORIGIN
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_ENABLED
+        value: "true"
+      - key: DEMO_SESSION_TTL_MINUTES
+        value: "90"
+      - key: DEMO_SESSION_RATE_LIMIT
+        value: "8"
+      - key: EMAIL_PROVIDER
+        value: disabled
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: Eventora
+      - key: EMAIL_FROM_VERIFIED
+        value: "false"
+      - key: OTP_RESEND_COOLDOWN_SECONDS
+        value: "60"
+      - key: DEMO_DATABASE
+        value: "false"

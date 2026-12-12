@@ -1,0 +1,11 @@
+# Interactive demo security
+
+`POST /api/demo/session` creates a random `DemoSession` and a signed JWT with the `demo` claim. `DEMO_SESSION_TTL_MINUTES` controls expiry (default 90 minutes; production bounds are 5–1,440 minutes). The middleware reloads the unexpired session and its role on every request. Demo tokens do not resolve to a `User`, so normal booking, ticket, event-management, and admin routes reject them. Session documents expire through a MongoDB TTL index.
+
+The user demo keeps simulated bookings, tickets, wishlist entries, and waitlist entries in that visitor's session document. Each collection has a 20-entry cap. Simulated bookings do not reserve shared inventory, send email, or process payment. Session-owned ticket PDFs and QR images are labelled fictional. The admin demo can read the shared fictional baseline, but its event list is read-only. Its sample check-in changes only that visitor session's `sampleCheckedIn` field; it cannot alter real ticket or attendance records. Its CSV contains a single clearly marked fictional sample row.
+
+Demo admin and user access is separate from real authentication. Public visitor sessions do not use a shared administrator account or password. `DEMO_SESSION_RATE_LIMIT` controls starts per IP per minute (default eight; production bounds are 1–60). General API and sign-in/OTP routes have separate request limits. `DEMO_ENABLED=false` disables interactive demo routes while leaving guest browsing read-only. Demo mutations exist only under `/api/demo/*` and are scoped to the signed session ID.
+
+The signed token follows Eventora's bearer-token convention and is stored in browser local storage. The app does not authenticate through cookies; requests send bearer tokens in `Authorization`. A server-side session expiry invalidates old client tokens. The current rate limiter is process-local for the single-process deployment target. Before adding instances or workers, a shared rate-limit store is required.
+
+Public demo sessions never trigger registration, booking, or other email. Seed accounts use `@example.test` and are rejected by normal login. Demo PDFs, exports, bookings, QR codes, and admin check-in are fictional and simulated. Demo ticket references are not valid for real-ticket verification.

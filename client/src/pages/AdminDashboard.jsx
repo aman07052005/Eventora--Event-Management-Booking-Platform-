@@ -1,241 +1,76 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { FaCalendarAlt, FaChartBar, FaClipboardList, FaTicketAlt, FaUsers, FaBullhorn } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
 import api from '../utils/axios';
-import { useNavigate } from 'react-router-dom';
+import DashboardShell, { SectionCard, StatCard } from '../components/DashboardShell';
+import { BarList, DonutChart, TrendChart } from '../components/DashboardCharts';
+import MonthCalendar, { localDateKey } from '../components/MonthCalendar';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { EVENT_CATEGORIES } from './Events';
 
-const AdminDashboard = () => {
-    const { user } = useContext(AuthContext);
-    const navigate = useNavigate();
-    const [events, setEvents] = useState([]);
-    const [bookings, setBookings] = useState([]);
-    const [loading, setLoading] = useState(true);
+const NAV = [{ id: 'overview', label: 'Overview', icon: <FaChartBar /> }, { id: 'events', label: 'Events', icon: <FaCalendarAlt /> }, { id: 'bookings', label: 'Bookings', icon: <FaTicketAlt /> }, { id: 'attendees', label: 'Attendees', icon: <FaUsers /> }, { id: 'checkin', label: 'Ticket check-in', icon: <FaTicketAlt /> }, { id: 'calendar', label: 'Calendar', icon: <FaBullhorn /> }, { id: 'activity', label: 'Activity', icon: <FaClipboardList /> }];
+const ranges = ['7d', '30d', '90d', '6m', 'all'];
+const emptyForm = { title: '', description: '', date: '', endDate: '', location: '', venue: '', city: '', organizer: '', category: EVENT_CATEGORIES[0], totalSeats: 100, ticketPrice: 0, image: '' };
+const dateText = (value) => value ? `${new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST` : '—';
+const inLocalInput = (value) => { if (!value) return ''; const d = new Date(value); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const badge = (value) => <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold capitalize ${value === 'confirmed' || value === 'upcoming' ? 'bg-emerald-100 text-emerald-800' : value === 'pending' || value === 'sold_out' ? 'bg-amber-100 text-amber-800' : value === 'cancelled' || value === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'}`}>{String(value || '').replace('_', ' ')}</span>;
 
-    const [showEventForm, setShowEventForm] = useState(false);
-    const [formData, setFormData] = useState({
-        title: '', description: '', date: '', location: '', category: '', totalSeats: '', ticketPrice: '', image: ''
-    });
+export default function AdminDashboard() {
+    const { user, logout } = useContext(AuthContext); const navigate = useNavigate(); const [tab, setTab] = useState('overview');
+    const [overview, setOverview] = useState(null); const [analytics, setAnalytics] = useState(null); const [range, setRange] = useState('30d');
+    const [events, setEvents] = useState({ items: [], total: 0, pages: 0 }); const [bookings, setBookings] = useState({ items: [], total: 0, pages: 0 }); const [attendees, setAttendees] = useState({ items: [], total: 0, pages: 0 }); const [activity, setActivity] = useState([]);
+    const [eventPage, setEventPage] = useState(1); const [bookingPage, setBookingPage] = useState(1); const [attendeePage, setAttendeePage] = useState(1); const [eventSearch, setEventSearch] = useState(''); const [bookingSearch, setBookingSearch] = useState(''); const [bookingStatus, setBookingStatus] = useState(''); const [attendeeSearch, setAttendeeSearch] = useState(''); const [eventStatus, setEventStatus] = useState('');
+    const [month, setMonth] = useState(new Date()); const [selectedDate, setSelectedDate] = useState(new Date()); const [calendarEvents, setCalendarEvents] = useState([]); const [form, setForm] = useState(null); const [formBusy, setFormBusy] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [confirm, setConfirm] = useState(null);
+    const [ticketRef, setTicketRef] = useState(''); const [ticketEventId, setTicketEventId] = useState(''); const [ticketResult, setTicketResult] = useState(null); const [ticketMessage, setTicketMessage] = useState(''); const [eventCatalog, setEventCatalog] = useState([]);
+    const monthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+    const paramsEvents = { page: eventPage, limit: 12, search: eventSearch || undefined, status: eventStatus || undefined, sort: 'date' };
+    const loadOverview = useCallback(async () => { const [{ data: o }, { data: a }] = await Promise.all([api.get('/dashboard/admin/overview'), api.get('/dashboard/admin/analytics', { params: { range } })]); setOverview(o); setAnalytics(a); }, [range]);
+    const loadEvents = useCallback(async () => { const { data } = await api.get('/dashboard/admin/events', { params: paramsEvents }); setEvents(data); }, [eventPage, eventSearch, eventStatus]);
+    const loadBookings = useCallback(async () => { const { data } = await api.get('/dashboard/admin/bookings', { params: { page: bookingPage, limit: 12, search: bookingSearch || undefined, status: bookingStatus || undefined } }); setBookings(data); }, [bookingPage, bookingSearch, bookingStatus]);
+    const loadAttendees = useCallback(async () => { const { data } = await api.get('/dashboard/admin/attendees', { params: { page: attendeePage, limit: 12, search: attendeeSearch || undefined } }); setAttendees(data); }, [attendeePage, attendeeSearch]);
+    const loadActivity = useCallback(async () => { const { data } = await api.get('/dashboard/admin/activity', { params: { limit: 30 } }); setActivity(data); }, []);
+    const loadCalendar = useCallback(async () => { const [year, monthNumber] = monthKey.split('-').map(Number); const start = new Date(year, monthNumber - 1, 1); const end = new Date(year, monthNumber, 1); const { data } = await api.get('/dashboard/admin/events', { params: { page: 1, limit: 50, from: start.toISOString(), to: new Date(end.getTime() - 1).toISOString(), sort: 'date' } }); setCalendarEvents(data.items); }, [monthKey]);
+    const refresh = useCallback(async () => { setBusy(true); setError(''); try { await Promise.all([loadOverview(), loadEvents(), loadBookings(), loadAttendees(), loadActivity(), loadCalendar()]); } catch (e) { setError(e.response?.data?.message || 'Could not load admin dashboard.'); } finally { setBusy(false); } }, [loadOverview, loadEvents, loadBookings, loadAttendees, loadActivity, loadCalendar]);
+    useEffect(() => { if (!user || user.role !== 'admin') { navigate('/login'); return; } loadOverview().catch(() => setError('Could not load overview.')); loadActivity().catch(() => setError('Could not load activity.')); }, [user, navigate, loadOverview, loadActivity]);
+    useEffect(() => { loadEvents().catch(() => setError('Could not load events.')); }, [loadEvents]);
+    useEffect(() => { loadBookings().catch(() => setError('Could not load bookings.')); }, [loadBookings]);
+    useEffect(() => { loadAttendees().catch(() => setError('Could not load attendees.')); }, [loadAttendees]);
+    useEffect(() => { loadCalendar().catch(() => setError('Could not load the calendar.')); }, [loadCalendar]);
+    useEffect(() => { api.get('/events').then(({ data }) => setEventCatalog(data)).catch(() => {}); }, []);
+    const reload = async () => { await Promise.all([loadOverview(), loadEvents(), loadBookings(), loadAttendees(), loadActivity(), loadCalendar()]); };
+    const logoutAndGo = () => { logout(); navigate('/login'); };
+    const startCreate = () => setForm({ ...emptyForm });
+    const startEdit = (event) => setForm({ ...event, date: inLocalInput(event.date), endDate: inLocalInput(event.endDate), totalSeats: event.totalSeats, ticketPrice: event.ticketPrice });
+    const saveEvent = async (e) => { e.preventDefault(); setFormBusy(true); setError(''); const payload = { ...form, date: new Date(form.date).toISOString(), endDate: form.endDate ? new Date(form.endDate).toISOString() : undefined, totalSeats: Number(form.totalSeats), ticketPrice: Number(form.ticketPrice) }; try { if (form._id) await api.put(`/events/${form._id}`, payload); else await api.post('/events', payload); setForm(null); await reload(); } catch (err) { setError(err.response?.data?.message || 'Could not save event.'); } finally { setFormBusy(false); } };
+    const actionBooking = async (booking, action, paymentStatus) => { setBusy(true); try { if (action === 'approve') await api.put(`/bookings/${booking._id}/confirm`, { paymentStatus }); else if (action === 'reject') await api.put(`/bookings/${booking._id}/reject`); else await api.delete(`/bookings/${booking._id}`); setConfirm(null); await reload(); } catch (e) { setError(e.response?.data?.message || 'Could not update booking.'); setConfirm(null); } finally { setBusy(false); } };
+    const cancelEvent = async () => { if (!confirm) return; setBusy(true); try { await api.put(`/events/${confirm._id}`, { status: 'cancelled' }); setConfirm(null); await reload(); } catch (e) { setError(e.response?.data?.message || 'Could not cancel event.'); setConfirm(null); } finally { setBusy(false); } };
+    const verifyTicket = async (checkIn = false) => { setTicketMessage(''); setTicketResult(null); try { const { data } = await api.post(`/dashboard/admin/tickets/${checkIn ? 'check-in' : 'verify'}`, { ticketRef: ticketRef.trim(), eventId: ticketEventId || undefined }); setTicketResult(data); setTicketMessage(checkIn ? 'Check-in recorded.' : data.alreadyCheckedIn ? 'This ticket was already checked in.' : 'Ticket is valid for this event.'); } catch (e) { setTicketResult(e.response?.data || null); setTicketMessage(e.response?.data?.message || 'Ticket could not be verified.'); } };
+    const exportCsv = async () => { if (!ticketEventId) { setError('Choose an event before exporting attendees.'); return; } try { const { data } = await api.get('/dashboard/admin/attendees/export', { params: { eventId: ticketEventId }, responseType: 'blob' }); const url = URL.createObjectURL(data); const link = document.createElement('a'); link.href = url; link.download = 'eventora-attendees.csv'; link.click(); URL.revokeObjectURL(url); } catch { setError('Could not download attendee CSV.'); } };
+    const metrics = overview?.metrics || {};
+    const rangePicker = <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">Period<select aria-label="Analytics date range" value={range} onChange={(e) => setRange(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2">{ranges.map((r) => <option key={r} value={r}>{r === 'all' ? 'All time' : `Last ${r}`}</option>)}</select></label>;
+    return <DashboardShell title="Admin workspace" subtitle="Manage and measure your event program" user={user} onLogout={logoutAndGo} navigation={NAV} current={tab} onChange={setTab} action={<button onClick={startCreate} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800">+ Create event</button>}>
+        {error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}<button className="ml-3 font-bold underline" onClick={() => { setError(''); refresh(); }}>Retry</button></div>}{busy && <p className="mb-3 text-xs font-semibold text-slate-500" aria-live="polite">Updating dashboard…</p>}
+        {tab === 'overview' && <div className="space-y-6"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Events" value={metrics.totalEvents ?? '—'} icon={<FaCalendarAlt />} /><StatCard label="Registered users" value={metrics.registeredUsers ?? '—'} tone="blue" icon={<FaUsers />} /><StatCard label="Upcoming / bookable" value={metrics.upcomingEvents ?? '—'} tone="emerald" icon={<FaTicketAlt />} /><StatCard label="Pending requests" value={metrics.pendingBookings ?? '—'} tone="amber" icon={<FaClipboardList />} /><StatCard label="Confirmed bookings" value={metrics.confirmedBookings ?? '—'} tone="emerald" icon={<FaTicketAlt />} /><StatCard label="Reserved seats" value={metrics.reservedSeats ?? '—'} hint={`${metrics.availableCapacity ?? 0} currently available`} icon={<FaUsers />} /><StatCard label="Average occupancy" value={`${metrics.averageOccupancyPercent ?? 0}%`} hint={`${metrics.highOccupancyEvents ?? 0} events at 80% or higher`} tone="blue" icon={<FaChartBar />} /><StatCard label="Confirmed booking value" value={`₹${Number(metrics.confirmedBookingValue || 0).toLocaleString('en-IN')}`} hint="Confirmed booking value; not payment revenue" tone="violet" icon={<FaBullhorn />} /></div>
+            <SectionCard title="Activity trends" description="Bookings and registrations, grouped by the selected period" action={rangePicker}><TrendChart data={analytics?.trends || []} dataKey="bookingCount" title="Bookings over time" /></SectionCard>
+            <div className="grid gap-6 xl:grid-cols-2"><SectionCard title="Booking status" description="Current state of booking records"><DonutChart title="bookings" data={Object.entries(analytics?.statusCounts || {}).map(([name, value]) => ({ name, value }))} /></SectionCard><SectionCard title="Bookings by category" description="Categories represented in the selected period"><BarList title="Bookings by event category" data={analytics?.categoryStats || []} nameKey="_id" valueKey="bookings" /></SectionCard></div>
+            <div className="grid gap-6 xl:grid-cols-2"><SectionCard title="Popular events" description="Ranked by booking records in this period"><BarList title="Popular events" data={analytics?.topEvents || []} nameKey="title" valueKey="bookings" /></SectionCard><SectionCard title="Recent activity" action={<button onClick={() => setTab('activity')} className="text-sm font-bold text-violet-700">All activity →</button>}><ActivityList items={activity.slice(0, 6)} /></SectionCard></div></div>}
+        {tab === 'events' && <SectionCard title="Events" description={`${events.total} events · capacity, occupancy, and booking value`}><div className="mb-5 grid gap-3 sm:grid-cols-[1fr_190px]"><input aria-label="Search events" value={eventSearch} onChange={(e) => { setEventSearch(e.target.value); setEventPage(1); }} placeholder="Search title or city" className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm" /><select aria-label="Filter event status" value={eventStatus} onChange={(e) => { setEventStatus(e.target.value); setEventPage(1); }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm"><option value="">All event states</option>{['upcoming', 'sold_out', 'completed', 'cancelled'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select></div><div className="space-y-3">{events.items.map((event) => <article key={event._id} className="grid gap-4 rounded-xl border border-slate-200 p-4 md:grid-cols-[minmax(0,1fr)_auto]"><div className="flex min-w-0 gap-3"><img src={event.image} alt="" className="h-16 w-20 rounded-lg bg-slate-100 object-cover" /><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold text-slate-950">{event.title}</h3>{badge(event.eventStatus)}</div><p className="mt-1 text-sm text-slate-500">{dateText(event.date)} · {event.city || event.location} · {event.category}</p><p className="mt-2 text-xs text-slate-600">{event.reservedSeats}/{event.totalSeats} seats reserved ({event.occupancyPercent}%) · {event.availableSeats} available · confirmed value ₹{Number(event.confirmedBookingValue || 0).toLocaleString('en-IN')}</p></div></div><div className="flex flex-wrap items-center gap-2"><Link to={`/events/${event._id}`} className="rounded-lg border px-3 py-2 text-xs font-bold text-slate-700">View</Link><button onClick={() => startEdit(event)} className="rounded-lg border border-violet-200 px-3 py-2 text-xs font-bold text-violet-800">Edit</button>{event.status !== 'cancelled' && event.eventStatus !== 'completed' && <button onClick={() => setConfirm({ type: 'event', ...event })} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Cancel event</button>}</div></article>)}{!events.items.length && <EmptyState>No events match these filters.</EmptyState>}</div><Pager page={eventPage} pages={events.pages} setPage={setEventPage} /></SectionCard>}
+        {tab === 'bookings' && <SectionCard title="Booking requests" description={`${bookings.total} records · approve, reject, or cancel while preserving history`}><div className="mb-5 grid gap-3 sm:grid-cols-[1fr_190px]"><input aria-label="Search bookings" value={bookingSearch} onChange={(e) => { setBookingSearch(e.target.value); setBookingPage(1); }} placeholder="Search person, event, or city" className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm" /><select aria-label="Filter booking status" value={bookingStatus} onChange={(e) => { setBookingStatus(e.target.value); setBookingPage(1); }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm"><option value="">All booking states</option>{['pending', 'confirmed', 'cancelled', 'rejected'].map((s) => <option key={s} value={s}>{s}</option>)}</select></div><div className="space-y-3">{bookings.items.map((booking) => <article key={booking._id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold text-slate-950">{booking.eventId?.title || 'Event unavailable'}</h3>{badge(booking.status)}</div><p className="mt-1 text-sm text-slate-600">{booking.userId?.name} · {booking.userId?.email}</p><p className="mt-1 text-xs text-slate-500">{dateText(booking.bookedAt)} · {booking.quantity || 1} seat(s) · ₹{Number(booking.amount || 0).toLocaleString('en-IN')} · payment {booking.paymentStatus?.replace('_', ' ')}</p></div>{booking.eventId && <Link to={`/events/${booking.eventId._id}`} className="text-sm font-bold text-violet-700">Event details</Link>}</div>{booking.status === 'pending' && <div className="mt-4 flex flex-wrap gap-2"><button disabled={busy} onClick={() => actionBooking(booking, 'approve', 'not_paid')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Approve</button><button disabled={busy} onClick={() => setConfirm({ type: 'reject', booking })} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject</button></div>}{booking.status === 'confirmed' && <button disabled={busy} onClick={() => setConfirm({ type: 'booking-cancel', booking })} className="mt-3 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Cancel booking</button>}</article>)}{!bookings.items.length && <EmptyState>No bookings match these filters.</EmptyState>}</div><Pager page={bookingPage} pages={bookings.pages} setPage={setBookingPage} /></SectionCard>}
+        {tab === 'attendees' && <SectionCard title="Attendees" description="Booking holders and seat quantities; check-ins are counted per verified ticket"><div className="mb-5 flex flex-wrap gap-3"><input aria-label="Search attendees" value={attendeeSearch} onChange={(e) => { setAttendeeSearch(e.target.value); setAttendeePage(1); }} placeholder="Search attendee or event" className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:max-w-md" /><select aria-label="Event to export" value={ticketEventId} onChange={(e) => setTicketEventId(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="">Choose export event</option>{eventCatalog.map((event) => <option value={event._id} key={event._id}>{event.title}</option>)}</select><button onClick={exportCsv} disabled={!ticketEventId} className="rounded-xl border border-violet-200 px-4 py-2.5 text-sm font-bold text-violet-800 disabled:opacity-50">Export event CSV</button></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="border-b text-xs uppercase tracking-wide text-slate-500"><tr><th className="pb-3 pr-4">Attendee</th><th className="pb-3 pr-4">Event</th><th className="pb-3 pr-4">Date</th><th className="pb-3 pr-4">Reserved seats</th><th className="pb-3">Confirmed value</th></tr></thead><tbody className="divide-y divide-slate-100">{attendees.items.map((item) => <tr key={item._id}><td className="py-3 pr-4"><span className="block font-bold">{item.userId?.name}</span><span className="text-xs text-slate-500">{item.userId?.email}</span></td><td className="py-3 pr-4">{item.eventId?.title}</td><td className="py-3 pr-4">{dateText(item.eventId?.date)}</td><td className="py-3 pr-4">{item.quantity || 1}</td><td className="py-3">₹{Number(item.amount || 0).toLocaleString('en-IN')}</td></tr>)}</tbody></table>{!attendees.items.length && <EmptyState>No confirmed attendees found.</EmptyState>}</div><Pager page={attendeePage} pages={attendees.pages} setPage={setAttendeePage} /></SectionCard>}
+        {tab === 'checkin' && <div className="space-y-5"><SectionCard title="Ticket verification" description="Manual reference entry works without camera access. Check-in is open from 12 hours before the event until 3 hours after it ends."><div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"><label className="text-xs font-bold text-slate-600">Event<select value={ticketEventId} onChange={(e) => setTicketEventId(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm"><option value="">Select event</option>{eventCatalog.map((event) => <option value={event._id} key={event._id}>{event.title} · {event.city}</option>)}</select></label><label className="text-xs font-bold text-slate-600">Ticket reference<input value={ticketRef} onChange={(e) => setTicketRef(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); verifyTicket(); } }} placeholder="EV-AB12CD34-01" className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 text-sm" /></label></div><div className="mt-4 flex flex-wrap gap-3"><button disabled={!ticketRef.trim() || !ticketEventId} onClick={() => verifyTicket()} className="rounded-xl border border-violet-200 px-4 py-2.5 text-sm font-bold text-violet-800 disabled:opacity-50">Verify ticket</button><button disabled={!ticketRef.trim() || !ticketEventId} onClick={() => verifyTicket(true)} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">Confirm check-in</button></div>{ticketMessage && <p role="status" className={`mt-4 rounded-xl p-3 text-sm font-semibold ${ticketResult?.valid ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{ticketMessage}{ticketResult?.ticket && <span className="mt-1 block font-normal">{ticketResult.ticket.event.title} · {ticketResult.ticket.ticketRef} · {ticketResult.ticket.status}</span>}</p>}</SectionCard><SectionCard title="Attendance by event" description="Individual issued tickets and atomic verified check-ins"><TicketAttendance /></SectionCard><SectionCard title="Waitlist demand" description="Active requests by sold-out event"><WaitlistDemand /></SectionCard></div>}
+        {tab === 'calendar' && <SectionCard title="Event calendar" description="Browse all event dates in a selected month"><MonthCalendar month={month} events={calendarEvents} selectedDate={selectedDate} onSelectDate={setSelectedDate} onPrevious={() => { const next = new Date(month.getFullYear(), month.getMonth() - 1, 1); setMonth(next); setSelectedDate(next); }} onNext={() => { const next = new Date(month.getFullYear(), month.getMonth() + 1, 1); setMonth(next); setSelectedDate(next); }} onToday={() => { const today = new Date(); setMonth(today); setSelectedDate(today); }} /><div className="mt-5 border-t border-slate-100 pt-4"><h3 className="font-bold text-slate-900">{selectedDate.toLocaleDateString(undefined, { dateStyle: 'full' })}</h3><div className="mt-3 divide-y divide-slate-100">{calendarEvents.filter((event) => event.date && localDateKey(new Date(event.date)) === localDateKey(selectedDate)).map((event) => <div className="flex flex-wrap justify-between gap-2 py-3" key={event._id}><span className="font-bold">{event.title} {badge(event.eventStatus)}</span><span className="text-sm text-slate-500">{dateText(event.date)} · {event.city}</span></div>)}{!calendarEvents.some((event) => event.date && localDateKey(new Date(event.date)) === localDateKey(selectedDate)) && <p className="py-5 text-sm text-slate-500">No events scheduled for this day.</p>}</div></div></SectionCard>}
+        {tab === 'activity' && <SectionCard title="Recent activity" description="Event, user, and booking lifecycle activity"><ActivityList items={activity} /></SectionCard>}
+        {form && <EventForm form={form} setForm={setForm} onSubmit={saveEvent} onClose={() => setForm(null)} busy={formBusy} />}
+        {confirm?.type === 'event' && <ConfirmDialog title="Cancel this event?" message={`“${confirm.title}” will be marked cancelled. Its event and booking history will remain available to attendees and administrators.`} confirmLabel="Cancel event" destructive busy={busy} onCancel={() => setConfirm(null)} onConfirm={cancelEvent} />}
+        {confirm?.type === 'reject' && <ConfirmDialog title="Reject this booking?" message={`The pending booking for ${confirm.booking.eventId?.title || 'this event'} will be rejected and its reserved seats released.`} confirmLabel="Reject booking" destructive busy={busy} onCancel={() => setConfirm(null)} onConfirm={() => actionBooking(confirm.booking, 'reject')} />}
+        {confirm?.type === 'booking-cancel' && <ConfirmDialog title="Cancel this confirmed booking?" message={`This will cancel ${confirm.booking.userId?.name || 'the attendee'}’s booking and return the reserved seats.`} confirmLabel="Cancel booking" destructive busy={busy} onCancel={() => setConfirm(null)} onConfirm={() => actionBooking(confirm.booking, 'cancel')} />}
+    </DashboardShell>;
+}
 
-    useEffect(() => {
-        if (!user || user.role !== 'admin') {
-            navigate('/login');
-            return;
-        }
-        fetchData();
-    }, [user, navigate]);
-
-    const fetchData = async () => {
-        try {
-            const [eventsRes, bookingsRes] = await Promise.all([
-                api.get('/events'),
-                api.get('/bookings/my') // Admin gets all bookings
-            ]);
-            setEvents(eventsRes.data);
-            setBookings(bookingsRes.data);
-        } catch (error) {
-            console.error('Error fetching admin data', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleCreateEvent = async (e) => {
-        e.preventDefault();
-        try {
-            await api.post('/events', formData);
-            setShowEventForm(false);
-            setFormData({ title: '', description: '', date: '', location: '', category: '', totalSeats: '', ticketPrice: '', image: '' });
-            fetchData();
-        } catch (error) {
-            alert(error.response?.data?.message || 'Error creating event');
-        }
-    };
-
-    const handleDeleteEvent = async (id) => {
-        if (window.confirm('Are you sure you want to delete this event?')) {
-            try {
-                await api.delete(`/events/${id}`);
-                fetchData();
-            } catch (error) {
-                alert('Error deleting event');
-            }
-        }
-    };
-
-    const handleConfirmBooking = async (id, paymentStatus) => {
-        try {
-            await api.put(`/bookings/${id}/confirm`, { paymentStatus });
-            fetchData();
-        } catch (error) {
-            alert(error.response?.data?.message || 'Error confirming booking');
-        }
-    };
-
-    const handleCancelBooking = async (id) => {
-        if (window.confirm('Cancel this user\'s booking request?')) {
-            try {
-                await api.delete(`/bookings/${id}`);
-                fetchData();
-            } catch (error) {
-                alert(error.response?.data?.message || 'Error cancelling booking');
-            }
-        }
-    };
-
-    if (loading) return <div className="text-center py-20 text-xl font-semibold">Loading admin panel...</div>;
-
-    return (
-        <div className="max-w-7xl mx-auto">
-            <div className="bg-black text-white rounded-2xl p-6 sm:p-8 mb-8 shadow-lg flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold mb-2">Admin Dashboard</h1>
-                    <p className="text-gray-300">Manage events and manually confirm bookings.</p>
-                </div>
-                <button
-                    onClick={() => setShowEventForm(!showEventForm)}
-                    className="w-full md:w-auto bg-white text-black font-bold py-3 px-6 rounded-lg hover:bg-gray-100 transition shadow-md"
-                >
-                    {showEventForm ? 'Cancel Creation' : '+ Create New Event'}
-                </button>
-            </div>
-
-            {/* Admin Stats Row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
-                    <div>
-                        <p className="text-gray-500 text-sm font-bold uppercase tracking-wider mb-1">Total Revenue</p>
-                        <h3 className="text-3xl font-black text-green-600">₹{bookings.reduce((sum, b) => b.paymentStatus === 'paid' && b.status === 'confirmed' ? sum + b.amount : sum, 0)}</h3>
-                    </div>
-                    <div className="w-12 h-12 bg-green-100 text-green-500 rounded-full flex items-center justify-center text-xl font-bold">₹</div>
-                </div>
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
-                    <div>
-                        <p className="text-gray-500 text-sm font-bold uppercase tracking-wider mb-1">Paid Clients</p>
-                        <h3 className="text-3xl font-black text-blue-600">{new Set(bookings.filter(b => b.paymentStatus === 'paid' && b.status === 'confirmed').map(b => b.userId?._id)).size}</h3>
-                    </div>
-                    <div className="w-12 h-12 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center text-xl font-bold">👤</div>
-                </div>
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
-                    <div>
-                        <p className="text-gray-500 text-sm font-bold uppercase tracking-wider mb-1">Pending Requests</p>
-                        <h3 className="text-3xl font-black text-yellow-600">{bookings.filter(b => b.status === 'pending').length}</h3>
-                    </div>
-                    <div className="w-12 h-12 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center text-xl font-bold">⏳</div>
-                </div>
-            </div>
-
-            {showEventForm && (
-                <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 mb-8 animation-slideDown">
-                    <h2 className="text-2xl font-bold mb-6 text-gray-800">Create New Event</h2>
-                    <form onSubmit={handleCreateEvent} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <input required type="text" placeholder="Event Title" className="border px-4 py-3 rounded-lg focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} />
-                        <input required type="text" placeholder="Category (e.g., Tech, Music)" className="border px-4 py-3 rounded-lg focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value })} />
-                        <input required type="date" className="border px-4 py-3 rounded-lg focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} />
-                        <input required type="text" placeholder="Location" className="border px-4 py-3 rounded-lg focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.location} onChange={e => setFormData({ ...formData, location: e.target.value })} />
-                        <input required type="number" placeholder="Total Seats" className="border px-4 py-3 rounded-lg focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.totalSeats} onChange={e => setFormData({ ...formData, totalSeats: e.target.value })} />
-                        <input required type="number" placeholder="Ticket Price (0 for free)" className="border px-4 py-3 rounded-lg focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.ticketPrice} onChange={e => setFormData({ ...formData, ticketPrice: e.target.value })} />
-
-                        <div className="md:col-span-2">
-                            <input type="text" placeholder="Image URL (Provide any direct link to an image)" className="w-full border px-4 py-3 rounded-lg focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.image} onChange={e => setFormData({ ...formData, image: e.target.value })} />
-                        </div>
-
-                        <textarea required placeholder="Event Description" className="border px-4 py-3 rounded-lg md:col-span-2 h-32 focus:ring-2 focus:ring-gray-700 outline-none transition" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} />
-                        <button type="submit" className="md:col-span-2 bg-gray-900 text-white font-bold py-3 mt-2 rounded-lg hover:bg-black transition shadow-md">Publish Event</button>
-                    </form>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Events Section */}
-                <div className="flex flex-col">
-                    <h2 className="text-2xl font-bold mb-6 text-gray-800 flex items-center gap-3">
-                        <span className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 text-gray-600 text-sm">{events.length}</span>
-                        All Events
-                    </h2>
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                        <ul className="divide-y divide-gray-100 max-h-[600px] overflow-y-auto">
-                            {events.length === 0 ? <li className="p-6 text-gray-500 text-center">No events created yet.</li> :
-                                events.map(event => (
-                                    <li key={event._id} className="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-gray-50 transition border-b border-gray-100 last:border-0">
-                                        <div>
-                                            <h4 className="font-bold text-gray-900 mb-1 leading-tight">{event.title}</h4>
-                                            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
-                                                <span className="flex items-center gap-1 font-medium"><div className="w-2 h-2 rounded-full bg-blue-500"></div> {new Date(event.date).toLocaleDateString()}</span>
-                                                <span className="flex items-center gap-1 font-medium"><div className={`w-2 h-2 rounded-full ${event.availableSeats > 0 ? 'bg-green-500' : 'bg-red-500'}`}></div> {event.availableSeats}/{event.totalSeats} seats</span>
-                                            </div>
-                                        </div>
-                                        <button onClick={() => handleDeleteEvent(event._id)} className="w-full sm:w-auto text-red-500 hover:text-white hover:bg-red-500 border border-red-200 px-4 py-2 rounded-lg text-sm font-bold transition shadow-sm shrink-0">
-                                            Delete
-                                        </button>
-                                    </li>
-                                ))
-                            }
-                        </ul>
-                    </div>
-                </div>
-
-                {/* Bookings Section */}
-                <div className="flex flex-col">
-                    <h2 className="text-2xl font-bold mb-6 text-gray-800 flex items-center gap-3">
-                        <span className="flex items-center justify-center w-8 h-8 rounded-full bg-yellow-100 text-yellow-700 text-sm font-bold">{bookings.length}</span>
-                        Booking Requests
-                    </h2>
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                        <ul className="divide-y divide-gray-100 max-h-[600px] overflow-y-auto">
-                            {bookings.length === 0 ? <li className="p-6 text-gray-500 text-center">No bookings yet.</li> :
-                                bookings.map(booking => (
-                                    <li key={booking._id} className={`p-6 hover:bg-gray-50 transition border-l-4 ${booking.status === 'pending' ? 'border-l-yellow-400' : booking.status === 'confirmed' ? 'border-l-green-400' : 'border-l-red-400'}`}>
-                                        <div className="flex justify-between items-start mb-3">
-                                            <h4 className="font-bold text-gray-900 text-lg leading-tight">{booking.eventId?.title || 'Deleted Event'}</h4>
-                                            <div className="flex flex-col gap-1 items-end shrink-0 ml-4">
-                                                <span className={`px-2 py-1 text-[10px] font-black rounded uppercase tracking-wider ${booking.status === 'confirmed' ? 'bg-green-100 text-green-700' : booking.status === 'cancelled' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}`}>{booking.status}</span>
-                                                {booking.status !== 'cancelled' && <span className={`px-2 py-1 text-[10px] font-black rounded uppercase tracking-wider ${booking.paymentStatus === 'paid' ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-200 text-gray-800'}`}>{booking.paymentStatus.replace('_', ' ')}</span>}
-                                            </div>
-                                        </div>
-                                        <div className="bg-gray-50 rounded-lg p-3 mb-3 border border-gray-100 text-sm">
-                                            <p className="text-gray-700 flex items-center gap-2 mb-1">
-                                                <span className="font-bold w-16 text-gray-500 uppercase text-xs">User:</span>
-                                                <span className="font-semibold">{booking.userId?.name}</span>
-                                                <span className="text-gray-400">({booking.userId?.email})</span>
-                                            </p>
-                                            <p className="text-gray-700 flex items-center gap-2 mb-1">
-                                                <span className="font-bold w-16 text-gray-500 uppercase text-xs">Amount:</span>
-                                                <span className={`font-semibold ${booking.amount === 0 ? 'text-green-600' : ''}`}>{booking.amount === 0 ? 'Free' : `₹${booking.amount}`}</span>
-                                            </p>
-                                            <p className="text-gray-700 flex items-center gap-2 mb-1">
-                                                <span className="font-bold w-16 text-gray-500 uppercase text-xs">Date:</span>
-                                                <span>{new Date(booking.bookedAt).toLocaleString()}</span>
-                                            </p>
-                                            {booking.eventId && (
-                                                <p className="text-gray-700 flex items-center gap-2 mt-2 pt-2 border-t border-gray-200">
-                                                    <span className="font-bold w-16 text-gray-500 uppercase text-xs">Seats:</span>
-                                                    <span className={`font-bold ${booking.eventId.availableSeats > 0 ? 'text-green-600' : 'text-red-500'}`}>{booking.eventId.availableSeats}</span> remaining of {booking.eventId.totalSeats}
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        {/* Action buttons for admin */}
-                                        {booking.status === 'pending' && (
-                                            <div className="flex flex-wrap gap-2 mt-2">
-                                                <button onClick={() => handleConfirmBooking(booking._id, 'paid')} className="flex-1 min-w-[120px] bg-green-50 text-green-700 hover:bg-green-600 hover:text-white border border-green-200 text-xs font-bold py-2.5 px-3 rounded-lg shadow-sm transition">
-                                                    ✓ Approve as Paid
-                                                </button>
-                                                <button onClick={() => handleConfirmBooking(booking._id, 'not_paid')} className="flex-1 min-w-[120px] bg-gray-50 text-gray-700 hover:bg-gray-800 hover:text-white border border-gray-200 text-xs font-bold py-2.5 px-3 rounded-lg shadow-sm transition">
-                                                    ✓ Approve Undecided
-                                                </button>
-                                                <button onClick={() => handleCancelBooking(booking._id)} className="w-[80px] bg-red-50 text-red-600 hover:bg-red-500 hover:text-white border border-red-200 text-xs font-bold py-2.5 px-3 rounded-lg transition">
-                                                    ✕ Reject
-                                                </button>
-                                            </div>
-                                        )}
-                                    </li>
-                                ))
-                            }
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-export default AdminDashboard;
+function EventForm({ form, setForm, onSubmit, onClose, busy }) { const change = (key, value) => setForm((current) => ({ ...current, [key]: value })); return <div className="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/50 p-3 sm:p-6"><form onSubmit={onSubmit} className="mx-auto my-4 max-w-3xl rounded-2xl bg-white p-5 shadow-2xl sm:p-7"><div className="flex items-start justify-between"><div><p className="eyebrow">Event management</p><h2 className="mt-1 text-2xl font-black">{form._id ? 'Edit event' : 'Create event'}</h2></div><button type="button" onClick={onClose} className="rounded-lg border px-3 py-2 text-sm font-bold">Close</button></div><div className="mt-6 grid gap-4 sm:grid-cols-2">{[['title','Event title','text'],['organizer','Organizer','text'],['venue','Venue','text'],['city','City','text'],['location','Full location','text']].map(([key,label,type]) => <label key={key} className="text-xs font-bold text-slate-600">{label}<input required={key === 'title' || key === 'location'} value={form[key] || ''} onChange={(e) => change(key,e.target.value)} type={type} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900" /></label>)}<label className="text-xs font-bold text-slate-600">Category<select value={form.category} onChange={(e) => change('category', e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900">{EVENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label><label className="text-xs font-bold text-slate-600">Starts<input required type="datetime-local" value={form.date || ''} onChange={(e) => change('date', e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900" /></label><label className="text-xs font-bold text-slate-600">Ends<input required type="datetime-local" value={form.endDate || ''} onChange={(e) => change('endDate', e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900" /></label><label className="text-xs font-bold text-slate-600">Capacity<input required min="1" type="number" value={form.totalSeats} onChange={(e) => change('totalSeats', e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900" /></label><label className="text-xs font-bold text-slate-600">Ticket price (₹)<input required min="0" type="number" value={form.ticketPrice} onChange={(e) => change('ticketPrice', e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900" /></label><label className="text-xs font-bold text-slate-600 sm:col-span-2">Image URL<input value={form.image || ''} onChange={(e) => change('image',e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900" placeholder="Optional image URL or local artwork path" /></label><label className="text-xs font-bold text-slate-600 sm:col-span-2">Description<textarea required rows="4" value={form.description || ''} onChange={(e) => change('description',e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal text-slate-900" /></label></div><div className="mt-6 flex justify-end gap-3"><button type="button" onClick={onClose} className="rounded-xl border px-4 py-2.5 text-sm font-bold">Discard</button><button disabled={busy} className="rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? 'Saving…' : form._id ? 'Save event' : 'Publish event'}</button></div></form></div>; }
+function Pager({ page, pages, setPage }) { return pages > 1 ? <div className="mt-5 flex items-center justify-between border-t pt-4"><button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-40">Previous</button><span className="text-sm text-slate-600">Page {page} of {pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)} className="rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-40">Next</button></div> : null; }
+function EmptyState({ children }) { return <p className="py-8 text-center text-sm text-slate-500">{children}</p>; }
+function ActivityList({ items }) { return <ul className="divide-y divide-slate-100">{items.map((item) => <li key={item.id} className="flex gap-3 py-3"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-violet-600" /><div className="min-w-0"><p className="text-sm font-semibold text-slate-800">{item.title}</p><p className="mt-1 text-xs text-slate-500">{item.actor} · {dateText(item.at)}</p></div></li>)}{!items.length && <EmptyState>No recent activity.</EmptyState>}</ul>; }
+function WaitlistDemand() { const [items, setItems] = useState([]); useEffect(() => { api.get('/dashboard/admin/waitlists').then(({ data }) => setItems(data)).catch(() => setItems([])); }, []); return <div className="divide-y divide-slate-100">{items.map((item) => <div key={item._id} className="flex flex-wrap justify-between gap-3 py-3"><div><p className="font-bold">{item.title}</p><p className="text-sm text-slate-500">{item.city} · {dateText(item.date)}</p></div><span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">{item.people} waiting</span></div>)}{!items.length && <EmptyState>No active waitlist demand.</EmptyState>}</div>; }
+function TicketAttendance() { const [data, setData] = useState({ events: [], recent: [], totals: {} }); useEffect(() => { api.get('/dashboard/admin/tickets/stats').then(({ data: result }) => setData(result)).catch(() => {}); }, []); return <><div className="mb-4 grid gap-3 sm:grid-cols-3"><StatCard label="Tickets issued" value={data.totals.issued || 0} icon={<FaTicketAlt />} /><StatCard label="Verified check-ins" value={data.totals.checkedIn || 0} tone="emerald" icon={<FaUsers />} /><StatCard label="Remaining attendees" value={data.totals.remaining || 0} tone="blue" icon={<FaCalendarAlt />} /></div><div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-500"><tr><th className="pb-2">Event</th><th className="pb-2">Issued tickets</th><th className="pb-2">Checked in</th><th className="pb-2">Remaining</th><th className="pb-2">Attendance</th></tr></thead><tbody className="divide-y divide-slate-100">{data.events.map((event) => <tr key={event.eventId}><td className="py-3 font-semibold">{event.title} · {event.city}</td><td>{event.issued}</td><td>{event.checkedIn}</td><td>{event.remaining}</td><td>{event.attendancePercent}%</td></tr>)}</tbody></table>{!data.events.length && <EmptyState>Tickets appear here after confirmed bookings are issued.</EmptyState>}</div><h3 className="mt-5 font-bold">Recent verified check-ins</h3><div className="divide-y divide-slate-100">{data.recent.map((ticket) => <p key={ticket._id} className="py-2 text-sm"><strong>{ticket.userId?.name || 'Attendee'}</strong> · {ticket.eventId?.title} · {ticket.ticketRef} · {dateText(ticket.checkedInAt)}</p>)}{!data.recent.length && <p className="py-3 text-sm text-slate-500">No verified check-ins yet.</p>}</div></>; }

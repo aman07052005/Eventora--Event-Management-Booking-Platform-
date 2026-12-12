@@ -1,29 +1,53 @@
-const express = require('express');
 const mongoose = require('mongoose');
-const cors = require('cors');
 const dotenv = require('dotenv');
-
 dotenv.config();
 
-const authRoutes = require('./routes/auth');
-const eventRoutes = require('./routes/events');
-const bookingRoutes = require('./routes/bookings');
+const { loadConfig } = require('./config');
+const { createApp } = require('./app');
 
-const app = express();
+let config;
+try {
+    config = loadConfig();
+} catch (error) {
+    console.error(`Invalid application configuration: ${error.message}`);
+    process.exit(1);
+}
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+if (config.production) mongoose.set('autoIndex', false);
+const app = createApp(config);
+let httpServer;
+let shuttingDown = false;
 
-// Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/events', eventRoutes);
-app.use('/api/bookings', bookingRoutes);
+async function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Received ${signal}; shutting down gracefully.`);
+    const forceExit = setTimeout(() => process.exit(1), 10_000);
+    forceExit.unref();
+    if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
+    try { await mongoose.disconnect(); }
+    catch { console.error('Database shutdown failed.'); process.exitCode = 1; }
+    clearTimeout(forceExit);
+    process.exit();
+}
 
-// Database Connection
-mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/eventora')
-  .then(() => console.log('MongoDB Connected'))
-  .catch(err => console.error('MongoDB Connection Error:', err));
+for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { void shutdown(signal); });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+async function start() {
+    await mongoose.connect(config.mongoUri, {
+        serverSelectionTimeoutMS: 10_000,
+        maxPoolSize: 10,
+        minPoolSize: 0,
+        maxIdleTimeMS: 30_000,
+        socketTimeoutMS: 45_000
+    });
+    httpServer = app.listen(config.port, '0.0.0.0', () => {
+        console.log(`Eventora ${config.nodeEnv} server listening on port ${config.port}; database ready.`);
+    });
+}
+
+start().catch(async (error) => {
+    console.error(`Application startup failed: ${error.name || 'Error'} (${error.code || 'database connection/configuration'}).`);
+    await mongoose.disconnect().catch(() => {});
+    process.exitCode = 1;
+});

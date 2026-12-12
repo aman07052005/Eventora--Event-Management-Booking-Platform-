@@ -1,175 +1,188 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const bcrypt = require('bcryptjs');
-const User = require('./models/User');
+const crypto = require('node:crypto');
 const Event = require('./models/Event');
+const User = require('./models/User');
 const Booking = require('./models/Booking');
+const Ticket = require('./models/Ticket');
+const DemoSession = require('./models/DemoSession');
+const Wishlist = require('./models/Wishlist');
+const Waitlist = require('./models/Waitlist');
+const OTP = require('./models/OTP');
+const { allDemoEvents, demoUsers, demoBookings, validateDemoData } = require('./demoData');
 
 dotenv.config();
 
-const users = [
-    { name: 'Admin User', email: 'admin@eventora.com', password: 'password123', role: 'admin' },
-    { name: 'Demo User', email: 'user@eventora.com', password: 'password123', role: 'user' },
-    { name: 'Alice Smith', email: 'alice@eventora.com', password: 'password123', role: 'user' },
-    { name: 'Bob Johnson', email: 'bob@eventora.com', password: 'password123', role: 'user' },
-    { name: 'Charlie Dave', email: 'charlie@eventora.com', password: 'password123', role: 'user' },
-    { name: 'Diana Prince', email: 'diana@eventora.com', password: 'password123', role: 'user' },
-    { name: 'Ethan Hunt', email: 'ethan@eventora.com', password: 'password123', role: 'user' },
-    { name: 'Fiona Gallagher', email: 'fiona@eventora.com', password: 'password123', role: 'user' },
-    { name: 'George Miller', email: 'george@eventora.com', password: 'password123', role: 'user' },
-    { name: 'Hannah Montana', email: 'hannah@eventora.com', password: 'password123', role: 'user' }
-];
-
-const events = [
-    {
-        title: 'React & Node.js Developer Retreat',
-        description: 'Join us for a 3-day deep dive into modern full-stack web development. Perfect for developers looking to take their skills to the next level.',
-        date: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), // 10 days from now
-        location: 'Silicon Valley Innovation Center, CA',
-        category: 'Technology',
-        totalSeats: 200,
-        ticketPrice: 0,
-        image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&q=80&w=800'
-    },
-    {
-        title: 'Neon Nights EDM Festival',
-        description: 'Experience an unforgettable night of EDM, techno, and dazzling light shows with top DJs from around the globe.',
-        date: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000), // 20 days from now
-        location: 'Grand Arena, New York',
-        category: 'Music',
-        totalSeats: 500,
-        ticketPrice: 1500,
-        image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&q=80&w=800'
-    },
-    {
-        title: 'Global Leaders Business Summit',
-        description: 'A premium gathering of CEOs, founders, and investors discussing the future of global commerce and AI integration.',
-        date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000), // 15 days from now
-        location: 'The Ritz-Carlton, London',
-        category: 'Business',
-        totalSeats: 150,
-        ticketPrice: 5000,
-        image: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=80&w=800'
-    },
-    {
-        title: 'Modern Art Expo 2024',
-        description: 'Discover breathtaking contemporary and modern arts from underground and trending artists this season.',
-        date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // 5 days from now
-        location: 'Downtown Art Museum',
-        category: 'Art',
-        totalSeats: 300,
-        ticketPrice: 200,
-        image: 'https://images.unsplash.com/photo-1536924940846-227afb31e2a5?auto=format&fit=crop&q=80&w=800'
-    },
-    {
-        title: 'Startup Pitch & Pitch Competition',
-        description: 'Watch 25 startups pitch for 1 million dollars in seed funding. Great networking for entrepreneurs and angel investors.',
-        date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-        location: 'Convention Center, Miami',
-        category: 'Business',
-        totalSeats: 250,
-        ticketPrice: 100,
-        image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=800'
-    },
-    {
-        title: 'Cloud Computing Architecture Seminar',
-        description: 'A purely technical breakdown of scalable cloud solutions, multi-region routing, and serverless compute processing.',
-        date: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000), // 12 days from now
-        location: 'Tech Hub, Seattle',
-        category: 'Technology',
-        totalSeats: 100,
-        ticketPrice: 600,
-        image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=800'
+function validateDatabaseConfiguration() {
+    if (process.env.DEMO_DATABASE !== 'true') throw new Error('Refusing to seed without DEMO_DATABASE=true.');
+    if (!process.env.MONGO_URI) throw new Error('MONGO_URI is required and must point to the dedicated demo database.');
+    const uri = new URL(process.env.MONGO_URI);
+    const databaseName = uri.pathname.replace(/^\//, '').split('/')[0];
+    if (process.env.DEMO_DATABASE_NAME !== 'eventora_demo' || databaseName !== 'eventora_demo') {
+        throw new Error('DEMO_DATABASE_NAME and the MongoDB URI database must both be eventora_demo.');
     }
-];
+}
 
-const seedDatabase = async () => {
-    try {
-        await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/eventora');
-        console.log('\n✅ MongoDB connection open...');
+function toEventFields(event) {
+    const { seedKind, ...fields } = event;
+    return fields;
+}
 
-        await User.deleteMany();
-        await Event.deleteMany();
-        await Booking.deleteMany();
-        console.log('🗑️  Cleared existing data.');
-
-        // Hash user passwords
-        const salt = await bcrypt.genSalt(10);
-        const hashedUsers = users.map(u => ({
-            ...u,
-            password: bcrypt.hashSync(u.password, salt),
-            isVerified: true
-        }));
-
-        const createdUsers = await User.insertMany(hashedUsers);
-        const adminUser = createdUsers.find(u => u.role === 'admin');
-        const normalUsers = createdUsers.filter(u => u.role === 'user');
-        console.log(`👤 Created ${createdUsers.length} total dummy users.`);
-
-        // Link events to admin
-        const eventsWithAdmin = events.map(e => ({
-            ...e,
-            availableSeats: e.totalSeats,
-            createdBy: adminUser._id
-        }));
-
-        const createdEvents = await Event.insertMany(eventsWithAdmin);
-        console.log(`🎉 Created ${createdEvents.length} distinct events with Unsplash images.`);
-
-        // Generate Bookings Data
-        const bookingsData = [];
-
-        for (const event of createdEvents) {
-            // Assign 3-6 random users to each event
-            const randomCount = Math.floor(Math.random() * 4) + 3;
-            // Shuffle and pick random users
-            const shuffledUsers = [...normalUsers].sort(() => 0.5 - Math.random());
-            const selectedUsers = shuffledUsers.slice(0, randomCount);
-
-            for (const user of selectedUsers) {
-                // Randomize statuses
-                const statuses = ['pending', 'confirmed', 'cancelled'];
-                const status = statuses[Math.floor(Math.random() * statuses.length)];
-
-                let paymentStatus = 'not_paid';
-                if (status === 'confirmed' && event.ticketPrice > 0) {
-                    // Usually confirmed tickets are marked paid (90% of the time)
-                    paymentStatus = Math.random() > 0.1 ? 'paid' : 'not_paid';
-                } else if (event.ticketPrice === 0) {
-                    paymentStatus = 'paid';
-                }
-
-                bookingsData.push({
-                    userId: user._id,
-                    eventId: event._id,
-                    status: status,
-                    paymentStatus: paymentStatus,
-                    amount: event.ticketPrice
-                });
-
-                // Deduct available seats specifically for confirmed tickets!
-                if (status === 'confirmed') {
-                    event.availableSeats -= 1;
-                    await event.save();
-                }
+async function upsertEvents() {
+    const existing = await Event.find({ demoId: { $in: allDemoEvents.map((event) => event.demoId) } })
+        .select('demoId location date venue city organizer endDate image').lean();
+    const existingByDemoId = new Map(existing.map((event) => [event.demoId, event]));
+    const operations = allDemoEvents.map((event) => {
+        const current = existingByDemoId.get(event.demoId);
+        const locationParts = (current?.location || event.location).split(',').map((part) => part.trim());
+        const metadata = {
+            venue: current?.venue || locationParts.slice(0, -1).join(', ') || event.venue,
+            city: current?.city || locationParts.at(-1) || event.city,
+            organizer: current?.organizer || event.organizer,
+            endDate: current?.endDate || new Date((current?.date || event.date).getTime() + 3 * 60 * 60 * 1000),
+            image: event.image
+        };
+        const { venue, city, organizer, endDate, image, ...insertFields } = toEventFields(event);
+        return {
+            updateOne: {
+                filter: { demoId: event.demoId },
+                update: { $set: metadata, $setOnInsert: { ...insertFields, availableSeats: event.totalSeats } },
+                upsert: true
             }
-        }
+        };
+    });
+    await Event.bulkWrite(operations, { ordered: true });
+    const records = await Event.find({ demoId: { $in: allDemoEvents.map((event) => event.demoId) } })
+        .select('_id demoId title date totalSeats availableSeats ticketPrice city category').lean();
+    if (records.length !== 100) throw new Error('The database did not return all 100 managed demonstration events.');
+    return new Map(records.map((event) => [event.demoId, event]));
+}
 
-        await Booking.insertMany(bookingsData);
-        console.log(`🎫 Inserted ${bookingsData.length} randomized dummy bookings (confirmed, pending, cancelled, paid, not_paid).`);
-
-        console.log('\n🚀 Database seeded successfully!');
-        console.log('-------------------------------------------');
-        console.log('Admin Email: admin@eventora.com');
-        console.log('User Email:  user@eventora.com');
-        console.log('Password for all users: password123');
-        console.log('-------------------------------------------\n');
-
-        process.exit();
-    } catch (error) {
-        console.error('❌ Error seeding data:', error);
-        process.exit(1);
+async function upsertUsers() {
+    const ids = demoUsers.map((user) => user.demoId);
+    const emails = demoUsers.map((user) => user.email);
+    const collisions = await User.find({ email: { $in: emails } }).select('email demoId').lean();
+    if (collisions.some((user) => !user.demoId || !ids.includes(user.demoId))) {
+        throw new Error('A reserved synthetic attendee email is already in use by an unmanaged account; refusing to overwrite it.');
     }
-};
+    const existing = await User.find({ demoId: { $in: ids } }).select('demoId').lean();
+    const existingIds = new Set(existing.map((user) => user.demoId));
+    const operations = [];
+    for (const user of demoUsers) {
+        if (existingIds.has(user.demoId)) continue;
+        const password = crypto.randomBytes(32).toString('hex');
+        const passwordHash = await bcrypt.hash(password, 10);
+        operations.push({
+            updateOne: {
+                filter: { demoId: user.demoId },
+                update: { $setOnInsert: { ...user, password: passwordHash } },
+                upsert: true
+            }
+        });
+    }
+    if (operations.length) await User.bulkWrite(operations, { ordered: true });
+    const records = await User.find({ demoId: { $in: ids } }).select('_id demoId name email isDemo').lean();
+    if (records.length !== 120 || records.some((user) => !user.isDemo)) throw new Error('The database does not contain all locked synthetic attendees.');
+    return new Map(records.map((user) => [user.demoId, user]));
+}
 
-seedDatabase();
+function inventoryTotals(bookings) {
+    const totals = new Map();
+    for (const booking of bookings) {
+        if (booking.status !== 'confirmed' && booking.status !== 'pending') continue;
+        const eventId = String(booking.eventId);
+        totals.set(eventId, (totals.get(eventId) || 0) + (booking.quantity || 1));
+    }
+    return totals;
+}
+
+async function preflightBookings(eventByDemoId) {
+    const eventIds = [...eventByDemoId.values()].map((event) => event._id);
+    const existing = await Booking.find({ eventId: { $in: eventIds } }).select('demoId eventId status quantity').lean();
+    const existingDemoIds = new Set(existing.map((booking) => booking.demoId).filter(Boolean));
+    const reserved = inventoryTotals(existing);
+    for (const planned of demoBookings) {
+        if (existingDemoIds.has(planned.demoId) || (planned.status !== 'confirmed' && planned.status !== 'pending')) continue;
+        const event = eventByDemoId.get(planned.eventDemoId);
+        const key = String(event._id);
+        reserved.set(key, (reserved.get(key) || 0) + planned.quantity);
+    }
+    for (const event of eventByDemoId.values()) {
+        if ((reserved.get(String(event._id)) || 0) > event.totalSeats) {
+            throw new Error(`Existing bookings leave insufficient capacity for managed inventory on ${event.demoId || event.title}.`);
+        }
+    }
+}
+
+async function upsertBookings(eventByDemoId, userByDemoId) {
+    const operations = demoBookings.map((booking) => {
+        const { userDemoId, eventDemoId, ...fields } = booking;
+        const user = userByDemoId.get(userDemoId);
+        const event = eventByDemoId.get(eventDemoId);
+        if (!user || !event) throw new Error(`Missing managed booking reference: ${booking.demoId}`);
+        return {
+            updateOne: {
+                filter: { demoId: booking.demoId },
+                update: { $setOnInsert: { ...fields, userId: user._id, eventId: event._id } },
+                upsert: true
+            }
+        };
+    });
+    const result = await Booking.bulkWrite(operations, { ordered: true });
+    const eventIds = [...eventByDemoId.values()].map((event) => event._id);
+    const currentBookings = await Booking.find({ eventId: { $in: eventIds } }).select('eventId status quantity').lean();
+    const reserved = inventoryTotals(currentBookings);
+    const inventoryUpdates = [];
+    for (const event of eventByDemoId.values()) {
+        const occupied = reserved.get(String(event._id)) || 0;
+        if (occupied > event.totalSeats) throw new Error(`Seeded inventory exceeded capacity for ${event.demoId || event.title}.`);
+        inventoryUpdates.push({ updateOne: { filter: { _id: event._id }, update: { $set: { availableSeats: event.totalSeats - occupied } } } });
+    }
+    await Event.bulkWrite(inventoryUpdates, { ordered: true });
+    return result;
+}
+
+async function upsertDemoTickets() {
+    const bookings = await Booking.find({ demoId: { $exists: true }, status: 'confirmed' }).select('_id eventId userId quantity').lean();
+    const operations = [];
+    for (const booking of bookings) for (let seatIndex = 1; seatIndex <= booking.quantity; seatIndex += 1) {
+        const ticketRef = `EV-${booking._id.toString().slice(-8).toUpperCase()}-${String(seatIndex).padStart(2, '0')}`;
+        operations.push({ updateOne: { filter: { bookingId: booking._id, seatIndex }, update: { $setOnInsert: { ticketRef, bookingId: booking._id, eventId: booking.eventId, userId: booking.userId, seatIndex, isDemo: true, status: 'issued' } }, upsert: true } });
+    }
+    if (operations.length) await Ticket.bulkWrite(operations, { ordered: true });
+    return { bookings: bookings.length, tickets: operations.length };
+}
+
+async function seedDatabase() {
+    if (process.argv.includes('--validate')) {
+        const result = validateDemoData();
+        console.log(`Validated ${result.events} events, ${result.categories} categories, ${result.users} synthetic users, and ${result.bookings} bookings.`);
+        return;
+    }
+    validateDatabaseConfiguration();
+    validateDemoData();
+    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10_000, maxPoolSize: 5 });
+    try {
+        if (mongoose.connection.db.databaseName !== 'eventora_demo') throw new Error('Connected database identity did not match eventora_demo.');
+        await Promise.all([Event.init(), User.init(), Booking.init(), Ticket.init(), DemoSession.init(), Wishlist.init(), Waitlist.init(), OTP.init()]);
+        const eventByDemoId = await upsertEvents();
+        const userByDemoId = await upsertUsers();
+        await preflightBookings(eventByDemoId);
+        const result = await upsertBookings(eventByDemoId, userByDemoId);
+        const tickets = await upsertDemoTickets();
+        console.log(`Managed data is ready. Matched ${result.matchedCount}, inserted ${result.upsertedCount} bookings; ${tickets.tickets} eligible fictional tickets for ${tickets.bookings} confirmed bookings; inventory reconciled.`);
+    } finally {
+        await mongoose.disconnect();
+    }
+}
+
+if (require.main === module) {
+    seedDatabase().catch(async () => {
+        console.error('Demo seed failed. Check the explicit eventora_demo configuration, data preflight, and database availability.');
+        if (mongoose.connection.readyState) await mongoose.disconnect();
+        process.exitCode = 1;
+    });
+}
+
+module.exports = { seedDatabase, validateDatabaseConfiguration, inventoryTotals };

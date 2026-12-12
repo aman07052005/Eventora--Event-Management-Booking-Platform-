@@ -1,152 +1,52 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { FaSearch, FaArrowRight, FaMusic, FaLaptopCode, FaBriefcase, FaPalette, FaUtensils, FaRunning, FaLeaf, FaBookOpen, FaUsers, FaGlobeAsia, FaGamepad, FaCamera, FaCar, FaLaugh, FaStar, FaCalendarDay, FaTicketAlt } from 'react-icons/fa';
 import api from '../utils/axios';
-import { FaCalendarAlt, FaMapMarkerAlt, FaSearch, FaRegClock, FaTicketAlt, FaShieldAlt } from 'react-icons/fa';
+import EventCard from '../components/EventCard';
+import { EVENT_CATEGORIES } from './Events';
 
-const Home = () => {
-    const [events, setEvents] = useState([]);
-    const [search, setSearch] = useState('');
-    const [loading, setLoading] = useState(true);
+const categoryIcons = [FaLaptopCode, FaMusic, FaBriefcase, FaPalette, FaUtensils, FaRunning, FaStar, FaBookOpen, FaUsers, FaGlobeAsia, FaGamepad, FaPalette, FaStar, FaLeaf, FaBookOpen, FaCamera, FaCar, FaUsers, FaUsers, FaLaugh];
+const categoryColors = ['bg-sky-100 text-sky-800','bg-fuchsia-100 text-fuchsia-800','bg-amber-100 text-amber-800','bg-rose-100 text-rose-800','bg-orange-100 text-orange-800','bg-emerald-100 text-emerald-800'];
+const categoryNotes = { Technology: 'Ideas and innovation', Music: 'Live, loud, together', Business: 'Make good things happen', Art: 'See a new perspective', 'Food & Drink': 'Gather around the table', Sports: 'Move with your community', Wellness: 'Make room to reset', Education: 'Learn by doing', Community: 'Meet your neighbors', Travel: 'Explore a little closer' };
+const cityArt = ['/images/events/eventora-demo-01-01.svg','/images/events/eventora-demo-02-01.svg','/images/events/eventora-demo-03-01.svg','/images/events/eventora-demo-04-01.svg','/images/events/eventora-demo-05-01.svg','/images/events/eventora-demo-06-01.svg'];
 
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            fetchEvents();
-        }, 400); // 400ms debounce
-        return () => clearTimeout(timeoutId);
-    }, [search]);
-
-    const fetchEvents = async () => {
-        try {
-            const { data } = await api.get(`/events?search=${search}`);
-            setEvents(data);
-        } catch (error) {
-            console.error('Error fetching events:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="flex flex-col min-h-screen">
-            {/* Hero Section */}
-            <div className="relative bg-black text-white rounded-3xl overflow-hidden mb-12 shadow-2xl">
-                <div className="absolute inset-0 opacity-40 bg-[url('https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=3000&auto=format&fit=crop')] bg-cover bg-center"></div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent"></div>
-                <div className="relative p-10 md:p-20 text-center flex flex-col items-center z-10">
-                    <span className="bg-white/20 text-white backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-6 border border-white/20">Welcome to Eventora</span>
-                    <h1 className="text-5xl md:text-7xl font-black mb-6 leading-tight tracking-tight drop-shadow-lg">
-                        Find Your Next <br /><span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-200 to-gray-500">Unforgettable</span> Experience
-                    </h1>
-                    <p className="text-gray-300 text-lg md:text-xl mb-10 max-w-2xl mx-auto font-light leading-relaxed">
-                        Discover the best tech conferences, late-night music festivals, and hands-on workshops happening directly in your area. Secure your spot today.
-                    </p>
-
-                    <div className="w-full max-w-2xl mx-auto relative flex items-center shadow-2xl group">
-                        <FaSearch className="absolute left-6 text-gray-500 text-xl group-focus-within:text-black transition-colors" />
-                        <input
-                            type="text"
-                            placeholder="Search events by title..."
-                            className="w-full pl-16 pr-6 py-5 rounded-full text-lg text-black bg-white/95 backdrop-blur-sm border-2 border-transparent focus:border-gray-500 focus:outline-none transition-all placeholder-gray-400 font-medium"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    </div>
+export default function Home() {
+    const [events, setEvents] = useState([]); const [search, setSearch] = useState(''); const [loading, setLoading] = useState(true); const [error, setError] = useState(false); const [showAllCategories, setShowAllCategories] = useState(false); const navigate = useNavigate();
+    useEffect(() => { api.get('/events').then(({ data }) => setEvents(data)).catch(() => setError(true)).finally(() => setLoading(false)); }, []);
+    const upcoming = useMemo(() => events.filter((event) => new Date(event.date) > new Date() && event.status !== 'cancelled').sort((a, b) => new Date(a.date) - new Date(b.date)), [events]);
+    const bookable = useMemo(() => upcoming.filter((event) => Number(event.availableSeats) > 0), [upcoming]);
+    const freeEvents = bookable.filter((event) => Number(event.ticketPrice) === 0).slice(0, 3);
+    const cities = useMemo(() => { const counts = new Map(); for (const event of events) { const city = event.city || event.location.split(',').pop().trim(); counts.set(city, (counts.get(city) || 0) + 1); } return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }, [events]);
+    const explore = (e) => { e.preventDefault(); navigate(`/events${search ? `?search=${encodeURIComponent(search)}` : ''}`); };
+    const quick = [['Today','today',FaCalendarDay],['This weekend','weekend',FaStar],['Free events','free',FaTicketAlt],['Upcoming','upcoming',FaCalendarDay],['Available now','available',FaArrowRight]];
+    const featured = bookable[0];
+    return <div className="mx-auto w-full min-w-0 max-w-7xl px-5 pt-6 lg:px-8">
+        <section className="relative isolate min-h-[430px] w-full min-w-0 overflow-hidden rounded-[2rem] bg-[#17152e] px-6 py-10 text-white sm:min-h-[470px] sm:px-10 sm:py-14 lg:px-14">
+            {featured?.image && <img className="absolute inset-0 -z-20 h-full w-full object-cover opacity-55" src={featured.image} alt="" fetchPriority="high" />}
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#111225] via-[#15142b]/90 to-[#282052]/45" />
+            <div className="grid min-h-[370px] w-full min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)]">
+                <div className="w-full min-w-0 max-w-2xl"><p className="mb-5 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-violet-100"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />Discover experiences. Create memories.</p>
+                    <h1 className="max-w-full break-words text-4xl font-black leading-[1.06] tracking-tight sm:text-6xl">Make room for <span className="text-violet-300">something</span> memorable.</h1><p className="mt-5 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">Find thoughtful gatherings, live moments, and new things to learn. Your next favorite day is closer than you think.</p>
+                    <form onSubmit={explore} className="mt-7 flex w-full min-w-0 max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl sm:flex-row"><label className="flex min-w-0 flex-1 items-center gap-3 px-3"><FaSearch className="shrink-0 text-violet-700" /><span className="sr-only">Search events or places</span><input value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-0 flex-1 border-0 py-3 text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0" placeholder="Try live music or a city" /></label><button className="flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-6 py-3 font-bold text-white hover:bg-violet-800">Explore events <FaArrowRight /></button></form>
+                    <div className="mt-5 flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm"><Link to="/demo" className="rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 font-bold text-white transition hover:bg-white/20">Explore demo</Link><span className="text-slate-300">Popular:</span>{['Music','Technology','Food & Drink'].map((item) => <Link key={item} to={`/events?category=${encodeURIComponent(item)}`} className="font-semibold text-white underline decoration-violet-400 underline-offset-4 hover:text-violet-200">{item}</Link>)}</div>
                 </div>
+                {featured && <Link to={`/events/${featured._id}`} className="group relative hidden min-h-[310px] overflow-hidden rounded-[1.6rem] border border-white/20 shadow-2xl lg:block"><img src={featured.image} alt={`${featured.title} event artwork`} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-transparent" /><div className="absolute left-5 top-5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-violet-900">Featured · {featured.category}</div><div className="absolute inset-x-0 bottom-0 p-6"><p className="text-sm font-semibold text-violet-200">{featured.city || featured.location}</p><h2 className="mt-1 text-2xl font-black">{featured.title}</h2><p className="mt-3 inline-flex items-center gap-2 text-sm font-bold">Discover event <FaArrowRight /></p></div></Link>}
             </div>
+        </section>
 
-            {/* Why Choose Us / Features row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16 px-4">
-                <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:-translate-y-1 transition duration-300">
-                    <div className="w-16 h-16 bg-gray-900 text-white rounded-2xl flex items-center justify-center text-2xl mb-6 shadow-md shadow-gray-200/50">
-                        <FaRegClock />
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-3">Fast Booking</h3>
-                    <p className="text-gray-500 text-sm leading-relaxed">Secure your tickets instantly with our fast streamlined booking infrastructure built for speed.</p>
-                </div>
-                <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:-translate-y-1 transition duration-300">
-                    <div className="w-16 h-16 bg-gray-900 text-white rounded-2xl flex items-center justify-center text-2xl mb-6 shadow-md shadow-gray-200/50">
-                        <FaTicketAlt />
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-3">Seamless Access</h3>
-                    <p className="text-gray-500 text-sm leading-relaxed">Download tickets instantly or manage them right from your personal dashboard with easily.</p>
-                </div>
-                <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center text-center hover:-translate-y-1 transition duration-300">
-                    <div className="w-16 h-16 bg-gray-900 text-white rounded-2xl flex items-center justify-center text-2xl mb-6 shadow-md shadow-gray-200/50">
-                        <FaShieldAlt />
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-3">Secure Platform</h3>
-                    <p className="text-gray-500 text-sm leading-relaxed">All transactions and registrations are bounded by cutting-edge security and 2FA OTP tech.</p>
-                </div>
-            </div>
+        <nav aria-label="Quick event filters" className="-mt-5 relative z-10 mx-auto flex w-full min-w-0 max-w-5xl flex-wrap justify-center gap-2 px-3">{quick.map(([label, key, Icon]) => <Link key={key} to={key === 'free' ? '/events?free=true&available=true' : `/events?when=${key}`} className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-md transition hover:-translate-y-0.5 hover:border-violet-300 hover:text-violet-800"><Icon className="shrink-0 text-violet-700" />{label}</Link>)}</nav>
 
-            <div className="flex items-center justify-between mb-8 px-2 border-b border-gray-200 pb-4">
-                <h2 className="text-3xl font-extrabold text-gray-900">Upcoming Events</h2>
-                <div className="text-gray-500 font-medium">{events.length} results found</div>
-            </div>
+        <section id="categories" className="scroll-mt-28 py-14 sm:py-16"><div className="mb-7 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"><div><p className="eyebrow">Find your kind of day</p><h2 className="section-title mt-2">Explore by category</h2></div><Link to="/events" className="inline-flex items-center gap-2 font-bold text-violet-700">All events <FaArrowRight /></Link></div>
+            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-3 lg:grid-cols-5">{EVENT_CATEGORIES.slice(0, showAllCategories ? 20 : 10).map((category, index) => { const Icon = categoryIcons[index] || FaStar; const count = events.filter((event) => event.category === category).length; return <Link key={category} to={`/events?category=${encodeURIComponent(category)}`} className="group min-w-0 rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-lg"><span className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl text-lg ${categoryColors[index % categoryColors.length]}`}><Icon aria-hidden="true" /></span><span className="block break-words font-bold text-slate-900">{category}</span><span className="mt-1 block break-words text-xs text-slate-500">{count} {count === 1 ? 'event' : 'events'} · {categoryNotes[category] || 'Find your next experience'}</span></Link>; })}</div>
+            <button onClick={() => setShowAllCategories((current) => !current)} aria-expanded={showAllCategories} className="mt-5 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 hover:border-violet-500 hover:text-violet-700">{showAllCategories ? 'Show fewer categories' : 'Browse all 20 categories'}</button>
+        </section>
 
-            {loading ? (
-                <div className="text-center py-20 text-xl font-semibold text-gray-600">Loading events...</div>
-            ) : events.length === 0 ? (
-                <div className="text-center py-20 text-xl text-gray-500">No events found matching your search.</div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {events.map(event => (
-                        <div key={event._id} className="bg-white rounded-xl overflow-hidden shadow-md hover:shadow-xl transition flex flex-col">
-                            <div className="h-48 bg-gray-200 overflow-hidden relative">
-                                {event.image ? (
-                                    <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-gray-200 text-gray-600 font-bold text-2xl">
-                                        {event.category || 'Event'}
-                                    </div>
-                                )}
-                                <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-bold shadow-sm">
-                                    {event.ticketPrice === 0 ? <span className="text-green-600">FREE</span> : <span className="text-gray-900">₹{event.ticketPrice}</span>}
-                                </div>
-                            </div>
-                            <div className="p-6 flex-grow flex flex-col">
-                                <div className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">{event.category}</div>
-                                <h2 className="text-xl font-bold text-gray-800 mb-3">{event.title}</h2>
-                                <div className="flex flex-col gap-2 mb-4 text-gray-600 text-sm">
-                                    <div className="flex items-center gap-2">
-                                        <FaCalendarAlt className="text-gray-400" />
-                                        <span>{new Date(event.date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <FaMapMarkerAlt className="text-gray-400" />
-                                        <span>{event.location}</span>
-                                    </div>
-                                </div>
-                                <div className="mt-auto">
-                                    <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                                        <div className="bg-gray-700 h-2 rounded-full" style={{ width: `${(event.availableSeats / event.totalSeats) * 100}%` }}></div>
-                                    </div>
-                                    <p className="text-xs text-gray-500 mb-4">{event.availableSeats} of {event.totalSeats} seats remaining</p>
-                                    <Link to={`/events/${event._id}`} className="block w-full text-center bg-gray-100 hover:bg-gray-200 text-gray-900 font-semibold py-2 rounded-lg transition">
-                                        View Details
-                                    </Link>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            {/* Footer Section */}
-            <footer className="mt-auto pt-16 pb-8 border-t border-gray-200 text-center">
-                <div className="flex justify-center items-center gap-2 mb-4">
-                    <FaTicketAlt className="text-gray-800 text-2xl" />
-                    <span className="text-xl font-bold text-gray-900">Eventora</span>
-                </div>
-                <p className="text-gray-500 text-sm mb-6 max-w-md mx-auto">
-                    The simplest, most dynamic way to manage, discover, and host world-class events in your local city. Let's make memories together.
-                </p>
-                <div className="text-xs text-gray-400 font-medium uppercase tracking-wider">
-                    &copy; {new Date().getFullYear()} Eventora Platform. All rights reserved.
-                </div>
-            </footer>
-        </div>
-    );
-};
-
-export default Home;
+        <section className="pb-14 sm:pb-16"><div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">Make a plan</p><h2 className="section-title mt-2">Coming up next</h2><p className="mt-2 text-slate-600">Bookable experiences chosen from current listings.</p></div><Link to="/events?available=true" className="inline-flex items-center gap-2 font-bold text-violet-700">Browse all <FaArrowRight /></Link></div>
+            {error ? <div className="rounded-2xl bg-white p-10 text-center text-slate-600">Events are temporarily unavailable. <button onClick={() => window.location.reload()} className="font-bold text-violet-700">Try again</button></div> : loading ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[1,2,3].map((n) => <div key={n} className="h-96 animate-pulse rounded-2xl bg-slate-200" />)}</div> : bookable.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{bookable.slice(0, 3).map((event) => <EventCard key={event._id} event={event} />)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600">No upcoming bookable events are listed yet.</div>}
+        </section>
+        {!loading && freeEvents.length > 0 && <section className="mb-14 rounded-3xl bg-violet-50 px-5 py-9 sm:px-9"><div className="mb-6 flex items-end justify-between gap-4"><div><p className="eyebrow">Good things, on us</p><h2 className="section-title mt-2">Free to attend</h2></div><Link to="/events?free=true" className="font-bold text-violet-700">See free events →</Link></div><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{freeEvents.map((event) => <EventCard key={event._id} event={event} />)}</div></section>}
+        {!loading && cities.length > 0 && <section className="mb-14"><div className="mb-6"><p className="eyebrow">A good time, somewhere new</p><h2 className="section-title mt-2">Explore by city</h2><p className="mt-2 text-slate-600">Event counts reflect current listings.</p></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{cities.slice(0, 6).map(([city, count], index) => <Link key={city} to={`/events?city=${encodeURIComponent(city)}`} className="group relative h-32 overflow-hidden rounded-2xl bg-slate-900"><img src={cityArt[index]} alt="" loading="lazy" className="h-full w-full object-cover opacity-65 transition duration-500 group-hover:scale-110" /><span className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" /><span className="absolute inset-x-3 bottom-3 text-white"><strong className="block">{city}</strong><small className="text-white/80">{count} events</small></span></Link>)}</div><Link to="/events" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-violet-700">Browse every city <FaArrowRight /></Link></section>}
+        <section className="mb-14 grid gap-8 rounded-3xl bg-slate-950 px-6 py-9 text-white sm:grid-cols-3 sm:px-10"><div className="sm:col-span-3"><p className="text-sm font-bold uppercase tracking-[0.16em] text-violet-300">A good day starts here</p><h2 className="mt-2 text-3xl font-black">From discovery to “I was there.”</h2></div>{[['01','Find your people','Browse by category, date, or place to find an event that feels like you.'],['02','Save your spot','Follow the secure booking steps to request a place.'],['03','Keep the memory','Your Eventora dashboard keeps plans and tickets together.']].map(([num,title,text])=><div key={num} className="border-t border-white/15 pt-5"><span className="text-sm font-black text-violet-300">{num}</span><h3 className="mt-3 text-lg font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{text}</p></div>)}</section>
+        <section className="mb-14 flex flex-col items-start justify-between gap-6 rounded-3xl border border-violet-200 bg-white px-6 py-8 sm:flex-row sm:items-center sm:px-10"><div><p className="eyebrow">Your next story starts somewhere</p><h2 className="mt-2 text-2xl font-black text-slate-950 sm:text-3xl">Find something worth looking forward to.</h2></div><Link to="/events" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-violet-700 px-6 py-3 font-bold text-white hover:bg-violet-800">Discover events <FaArrowRight /></Link></section>
+    </div>;
+}

@@ -1,132 +1,63 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { FaCalendarAlt, FaChartLine, FaCompass, FaTicketAlt, FaUserCircle, FaIdCard, FaHeart } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
 import api from '../utils/axios';
-import { Link, useNavigate } from 'react-router-dom';
-import { FaTicketAlt, FaTimesCircle } from 'react-icons/fa';
+import DashboardShell, { SectionCard, StatCard } from '../components/DashboardShell';
+import MonthCalendar, { localDateKey } from '../components/MonthCalendar';
+import ConfirmDialog from '../components/ConfirmDialog';
 
-const UserDashboard = () => {
-    const { user } = useContext(AuthContext);
-    const navigate = useNavigate();
-    const [bookings, setBookings] = useState([]);
-    const [loading, setLoading] = useState(true);
+const nav = [{ id: 'overview', label: 'Overview', icon: <FaChartLine /> }, { id: 'bookings', label: 'My bookings', icon: <FaTicketAlt /> }, { id: 'passport', label: 'Eventora Passport', icon: <FaIdCard /> }, { id: 'wishlist', label: 'Wishlist & waitlist', icon: <FaHeart /> }, { id: 'calendar', label: 'Calendar', icon: <FaCalendarAlt /> }, { id: 'discover', label: 'For you', icon: <FaCompass /> }, { id: 'profile', label: 'Profile', icon: <FaUserCircle /> }];
+const money = (value) => value ? `₹${Number(value).toLocaleString('en-IN')}` : 'Free';
+const date = (value, options = { dateStyle: 'medium' }) => value ? new Date(value).toLocaleDateString('en-IN', { ...options, timeZone: 'Asia/Kolkata' }) : 'Date unavailable';
+const statusClass = (status) => ({ confirmed: 'bg-emerald-100 text-emerald-800', pending: 'bg-amber-100 text-amber-800', cancelled: 'bg-rose-100 text-rose-800', rejected: 'bg-slate-200 text-slate-700' }[status] || 'bg-slate-100 text-slate-700');
 
-    useEffect(() => {
-        if (!user) {
-            navigate('/login');
-            return;
-        }
-        fetchBookings();
-    }, [user, navigate]);
+export default function UserDashboard() {
+    const { user, logout } = useContext(AuthContext); const navigate = useNavigate();
+    const [tab, setTab] = useState('overview'); const [overview, setOverview] = useState(null); const [bookings, setBookings] = useState({ items: [], total: 0, pages: 0 });
+    const [recommendations, setRecommendations] = useState([]); const [calendar, setCalendar] = useState([]); const [month, setMonth] = useState(new Date()); const [selectedDate, setSelectedDate] = useState(new Date());
+    const [tickets, setTickets] = useState([]); const [wishlist, setWishlist] = useState([]); const [waitlist, setWaitlist] = useState([]); const [revealed, setRevealed] = useState(null); const [revealedQr, setRevealedQr] = useState(null);
+    const [status, setStatus] = useState(''); const [search, setSearch] = useState(''); const [page, setPage] = useState(1); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [confirm, setConfirm] = useState(null);
+    const monthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+    const loadOverview = useCallback(async () => { const { data } = await api.get('/dashboard/user/overview'); setOverview(data); }, []);
+    const loadBookings = useCallback(async () => { const { data } = await api.get('/dashboard/user/bookings', { params: { page, limit: 10, status: status || undefined, search: search || undefined } }); setBookings(data); }, [page, search, status]);
+    const loadCalendar = useCallback(async () => { const { data } = await api.get('/dashboard/user/calendar', { params: { month: monthKey } }); setCalendar(data); }, [monthKey]);
+    const loadRecommendations = useCallback(async () => { const { data } = await api.get('/dashboard/user/recommendations'); setRecommendations(data); }, []);
+    const loadCollections = useCallback(async () => { const [ticketResult, wishResult, waitResult] = await Promise.all([api.get('/dashboard/user/tickets'), api.get('/dashboard/user/wishlist'), api.get('/dashboard/user/waitlist')]); setTickets(ticketResult.data); setWishlist(wishResult.data); setWaitlist(waitResult.data); }, []);
+    const refresh = useCallback(async () => { setBusy(true); setError(''); try { await Promise.all([loadOverview(), loadBookings(), loadCalendar(), loadRecommendations(), loadCollections()]); } catch (e) { setError(e.response?.data?.message || 'Could not load dashboard data.'); } finally { setBusy(false); } }, [loadOverview, loadBookings, loadCalendar, loadRecommendations, loadCollections]);
+    useEffect(() => { if (!user || user.role !== 'user') { navigate('/login'); return; } loadOverview().catch(() => setError('Could not load overview.')); loadRecommendations().catch(() => setError('Could not load recommendations.')); loadCollections().catch(() => setError('Could not load your tickets and saved events.')); }, [user, navigate, loadOverview, loadRecommendations, loadCollections]);
+    useEffect(() => { loadBookings().catch(() => setError('Could not load bookings.')); }, [loadBookings]);
+    useEffect(() => { loadCalendar().catch(() => setError('Could not load calendar.')); }, [loadCalendar]);
+    const metrics = overview?.metrics || {};
+    const cancelBooking = async () => { if (!confirm) return; setBusy(true); try { await api.delete(`/bookings/${confirm._id}`); setConfirm(null); await Promise.all([loadOverview(), loadBookings(), loadCalendar()]); } catch (e) { setError(e.response?.data?.message || 'Could not cancel booking.'); setConfirm(null); } finally { setBusy(false); } };
+    const logoutAndGo = () => { logout(); navigate('/login'); };
+    const headerAction = <Link to="/events" className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800">Explore events</Link>;
 
-    const fetchBookings = async () => {
-        try {
-            const { data } = await api.get('/bookings/my');
-            setBookings(data);
-        } catch (error) {
-            console.error('Error fetching bookings', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    return <DashboardShell title="Your dashboard" subtitle="Good things are on the calendar" user={user} onLogout={logoutAndGo} navigation={nav} current={tab} onChange={setTab} action={headerAction}>
+        {error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}<button className="ml-3 font-bold underline" onClick={refresh}>Retry</button></div>}
+        {busy && <p className="mb-4 text-xs font-semibold text-slate-500" aria-live="polite">Updating dashboard…</p>}
+        {tab === 'overview' && <div className="space-y-6">
+            <div className="rounded-2xl bg-gradient-to-br from-violet-800 to-indigo-950 p-6 text-white shadow-lg sm:p-8"><p className="text-sm font-semibold text-violet-200">Welcome back</p><h2 className="mt-1 text-3xl font-black">{user?.name}</h2><p className="mt-2 max-w-xl text-sm text-violet-100">Your plans, tickets, and a few ideas for what to do next.</p>{overview?.nextEvent && <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white/10 p-4"><div><p className="text-xs font-bold uppercase tracking-wider text-violet-200">Coming up next</p><p className="mt-1 text-lg font-extrabold">{overview.nextEvent.eventId?.title}</p><p className="text-sm text-violet-100">{date(overview.nextEvent.eventId?.date)} · {overview.nextEvent.eventId?.city || overview.nextEvent.eventId?.location}</p></div><Link className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-violet-800" to={`/events/${overview.nextEvent.eventId?._id}`}>Event details</Link></div>}</div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Upcoming plans" value={metrics.upcomingEvents ?? '—'} icon={<FaCalendarAlt />} /><StatCard label="Confirmed bookings" value={metrics.confirmedBookings ?? '—'} tone="emerald" icon={<FaTicketAlt />} /><StatCard label="Waiting for approval" value={metrics.pendingBookings ?? '—'} tone="amber" icon={<FaChartLine />} /><StatCard label="Past confirmed bookings" value={metrics.completedBookings ?? '—'} tone="blue" icon={<FaCompass />} /></div>
+            <SectionCard title="Recent bookings" description="Your latest event activity" action={<button onClick={() => setTab('bookings')} className="text-sm font-bold text-violet-700">View all →</button>}>
+                <div className="divide-y divide-slate-100">{(overview?.recentBookings || []).slice(0, 5).map((booking) => <BookingRow key={booking._id} booking={booking} onCancel={() => setConfirm(booking)} />)}{!overview?.recentBookings?.length && <Empty title="No bookings yet" text="Choose an event and make your first plan." link="/events" />}</div>
+            </SectionCard>
+        </div>}
+        {tab === 'bookings' && <SectionCard title="My bookings" description={`${bookings.total || 0} bookings in your account`}>
+            <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_190px]"><label className="sr-only" htmlFor="booking-search">Search bookings</label><input id="booking-search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search event or city" className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm" /><select aria-label="Filter by booking status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm"><option value="">All statuses</option>{['pending', 'confirmed', 'cancelled', 'rejected'].map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select></div>
+            <div className="divide-y divide-slate-100">{bookings.items.map((booking) => <BookingRow key={booking._id} booking={booking} onCancel={() => setConfirm(booking)} />)}{!bookings.items.length && <Empty title="No matching bookings" text="Try another filter or browse upcoming events." link="/events" />}</div>
+            <Pagination page={page} pages={bookings.pages} setPage={setPage} />
+        </SectionCard>}
+        {tab === 'passport' && <div className="space-y-5"><section className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#18162f] via-violet-950 to-indigo-950 p-6 text-white sm:p-8"><p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-200">Eventora Passport</p><h2 className="mt-2 text-3xl font-black">Your experiences, collected.</h2><p className="mt-2 max-w-xl text-sm text-violet-100">Confirmed tickets, upcoming plans, and verified check-ins in one place.</p><div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{[['Tickets',tickets.length],['Verified attendance',tickets.filter((item) => item.status === 'checked_in').length],['Cities visited',new Set(tickets.filter((item) => item.status === 'checked_in').map((item) => item.eventId?.city).filter(Boolean)).size],['Categories',new Set(tickets.filter((item) => item.status === 'checked_in').map((item) => item.eventId?.category).filter(Boolean)).size]].map(([label,value]) => <div key={label} className="rounded-xl bg-white/10 p-3"><strong className="block text-2xl">{value}</strong><span className="text-xs text-violet-100">{label}</span></div>)}</div></section><SectionCard title="Digital tickets" description="A past event date does not count as attendance until a check-in is verified."><div className="grid gap-4 md:grid-cols-2">{tickets.map((ticket) => <article key={ticket._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="flex min-h-28 items-end bg-slate-900 bg-cover bg-center p-4 text-white" style={{ backgroundImage: ticket.eventId?.image ? `linear-gradient(0deg,rgba(15,23,42,.9),rgba(15,23,42,.08)),url(${ticket.eventId.image})` : undefined }}><div><span className="text-xs font-bold uppercase tracking-wide text-violet-200">{ticket.eventId?.category || 'Event'}</span><h3 className="mt-1 text-lg font-black">{ticket.eventId?.title || 'Event'}</h3></div></div><div className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="text-xs text-slate-600"><p>{date(ticket.eventId?.date)} · {ticket.eventId?.city}</p><p className="mt-1 font-bold tracking-wide">{ticket.ticketRef} · Seat {ticket.seatIndex}</p><p className="mt-1">{ticket.eventId?.venue || ticket.eventId?.location}</p><p className="mt-1">{ticket.eventId?.demoId ? 'Fictional demonstration ticket' : 'Confirmed ticket'} · {ticket.status.replace('_',' ')}</p></div><div className="flex gap-2"><button onClick={async () => { try { const { data } = await api.post(`/dashboard/user/tickets/${ticket._id}/present`); setRevealed(data.verificationToken); setRevealedQr(data.qrDataUrl); } catch (e) { setError(e.response?.data?.message || 'Could not open ticket.'); } }} className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-bold text-white">View pass</button><button onClick={async () => { try { const { data } = await api.get(`/dashboard/user/tickets/${ticket._id}.pdf`, { responseType: 'blob' }); const url = URL.createObjectURL(data); const link = document.createElement('a'); link.href = url; link.download = `${ticket.ticketRef}.pdf`; link.click(); URL.revokeObjectURL(url); } catch (e) { setError(e.response?.data?.message || 'Could not download ticket.'); } }} className="rounded-lg border px-3 py-2 text-xs font-bold text-slate-700">PDF</button></div></div>{revealed && <div role="dialog" aria-label="Digital ticket pass" className="border-t border-dashed border-slate-300 bg-violet-50 p-4"><div className="flex flex-wrap items-center gap-4">{revealedQr && <img src={revealedQr} alt={`QR verification code for ${ticket.ticketRef}`} className="h-36 w-36 rounded-lg bg-white p-2" />}<div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase text-violet-800">Private verification token</p><code className="mt-2 block break-all rounded bg-white p-2 text-xs">{revealed}</code><p className="mt-2 text-xs text-slate-600">Show this pass only to event staff. The verification code is rotated when you reopen or download it.</p></div></div><button onClick={() => { setRevealed(null); setRevealedQr(null); }} className="mt-2 text-xs font-bold text-violet-800 underline">Close pass</button></div>}</article>)}{!tickets.length && <p className="py-8 text-sm text-slate-500">Confirmed bookings will appear here as individual tickets.</p>}</div></SectionCard><SectionCard title="Booking history" description="All booking requests and their current statuses"><div className="divide-y divide-slate-100">{bookings.items.map((booking) => <BookingRow key={booking._id} booking={booking} onCancel={cancelBooking} />)}</div></SectionCard></div>}
+        {tab === 'wishlist' && <div className="space-y-5"><SectionCard title="Saved events" description="Upcoming events you have bookmarked"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{wishlist.map((item) => <article key={item._id} className="overflow-hidden rounded-xl border border-slate-200"><img src={item.eventId?.image} alt={`${item.eventId?.title} event artwork`} loading="lazy" className="h-40 w-full object-cover" /><div className="p-4"><h3 className="font-extrabold">{item.eventId?.title}</h3><p className="mt-1 text-sm text-slate-500">{date(item.eventId?.date)} · {item.eventId?.city}</p><div className="mt-4 flex items-center justify-between"><Link to={`/events/${item.eventId?._id}`} className="text-sm font-bold text-violet-700">View event</Link><button onClick={async () => { await api.delete(`/dashboard/user/wishlist/${item.eventId?._id}`); setWishlist((current) => current.filter((saved) => saved._id !== item._id)); }} className="text-sm font-bold text-rose-700">Remove</button></div></div></article>)}{!wishlist.length && <Empty title="Your wishlist is ready" text="Save events from discovery to keep them close." link="/events" />}</div></SectionCard><SectionCard title="Sold-out waitlists" description="Joining a waitlist does not guarantee a place"><div className="divide-y divide-slate-100">{waitlist.map((item) => <div key={item._id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><h3 className="font-bold">{item.eventId?.title}</h3><p className="text-sm text-slate-500">{date(item.eventId?.date)} · {item.eventId?.city} · Joined {date(item.joinedAt)}</p></div><div className="flex gap-3"><Link to={`/events/${item.eventId?._id}`} className="text-sm font-bold text-violet-700">Event</Link><button onClick={async () => { await api.delete(`/dashboard/user/waitlist/${item.eventId?._id}`); setWaitlist((current) => current.filter((entry) => entry._id !== item._id)); }} className="text-sm font-bold text-rose-700">Leave</button></div></div>)}{!waitlist.length && <p className="py-8 text-sm text-slate-500">You have not joined any waitlists.</p>}</div></SectionCard></div>}
+        {tab === 'calendar' && <SectionCard title="Your event calendar" description="Confirmed and pending bookings by event date"><MonthCalendar month={month} events={calendar} selectedDate={selectedDate} onSelectDate={setSelectedDate} onPrevious={() => { const next = new Date(month.getFullYear(), month.getMonth() - 1, 1); setMonth(next); setSelectedDate(next); }} onNext={() => { const next = new Date(month.getFullYear(), month.getMonth() + 1, 1); setMonth(next); setSelectedDate(next); }} onToday={() => { const today = new Date(); setMonth(today); setSelectedDate(today); }} /><div className="mt-6 border-t border-slate-100 pt-5"><h3 className="font-bold text-slate-900">{selectedDate.toLocaleDateString(undefined, { dateStyle: 'full' })}</h3><div className="mt-3 divide-y divide-slate-100">{calendar.filter((booking) => booking.eventId?.date && localDateKey(new Date(booking.eventId.date)) === localDateKey(selectedDate)).map((booking) => <BookingRow key={booking._id} booking={booking} />)}{!calendar.some((booking) => booking.eventId?.date && localDateKey(new Date(booking.eventId.date)) === localDateKey(selectedDate)) && <p className="py-6 text-sm text-slate-500">No booked events on this day.</p>}</div></div></SectionCard>}
+        {tab === 'discover' && <SectionCard title="Picked for you" description="Suggestions based on the categories and cities in your booking history"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{recommendations.map((event) => <article key={event._id} className="overflow-hidden rounded-xl border border-slate-200"><img src={event.image} alt={`${event.title} event artwork`} className="h-40 w-full object-cover" /><div className="p-4"><span className="text-xs font-bold uppercase tracking-wide text-violet-700">{event.category}</span><h3 className="mt-1 font-extrabold text-slate-950">{event.title}</h3><p className="mt-1 text-sm text-slate-500">{date(event.date)} · {event.city}</p><p className="mt-3 text-xs text-slate-600">{event.recommendationReason}</p><Link to={`/events/${event._id}`} className="mt-4 inline-block text-sm font-bold text-violet-700">Explore event →</Link></div></article>)}{!recommendations.length && <Empty title="No suggestions yet" text="Browse events to start finding your next favorite." link="/events" />}</div></SectionCard>}
+        {tab === 'profile' && <SectionCard title="Profile" description="Account details used for your bookings"><dl className="grid gap-5 sm:grid-cols-2"><ProfileField label="Name" value={user?.name} /><ProfileField label="Email" value={user?.email} /><ProfileField label="Account type" value="Event attendee" /><ProfileField label="Confirmed booking value" value={money(metrics.confirmedBookingValue)} /></dl><p className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Profile editing is not enabled. Contact an administrator if your account details need to change.</p></SectionCard>}
+        {confirm && <ConfirmDialog title="Cancel this booking?" message={`This will cancel your booking for ${confirm.eventId?.title || 'this event'} and return its reserved seats.`} confirmLabel="Cancel booking" destructive busy={busy} onCancel={() => setConfirm(null)} onConfirm={cancelBooking} />}
+    </DashboardShell>;
+}
 
-    const cancelBooking = async (id) => {
-        if (window.confirm('Are you sure you want to cancel this booking request?')) {
-            try {
-                await api.delete(`/bookings/${id}`);
-                fetchBookings();
-            } catch (error) {
-                alert(error.response?.data?.message || 'Error cancelling booking');
-            }
-        }
-    };
-
-    if (loading) return <div className="text-center py-20 text-xl font-semibold">Loading dashboard...</div>;
-
-    return (
-        <div className="max-w-6xl mx-auto">
-            <div className="bg-white rounded-2xl shadow-sm p-6 sm:p-8 mb-8 border border-gray-100 flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-6">
-                <div className="w-20 h-20 bg-gray-200 text-gray-900 rounded-full flex items-center justify-center text-3xl font-bold uppercase tracking-widest shrink-0">
-                    {user?.name.charAt(0)}
-                </div>
-                <div className="flex flex-col items-center sm:items-start">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Welcome, {user?.name}!</h1>
-                    <p className="text-gray-500 flex items-center justify-center sm:justify-start gap-2">
-                        <span className="w-2 h-2 rounded-full bg-green-500"></span> User Dashboard
-                    </p>
-                </div>
-            </div>
-
-            <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-800 flex items-center gap-2 sm:gap-3">
-                    <FaTicketAlt className="text-gray-700" /> My Bookings requests
-                </h2>
-            </div>
-
-            {bookings.length === 0 ? (
-                <div className="bg-white rounded-xl shadow-sm p-12 text-center border border-gray-100">
-                    <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <FaTicketAlt className="text-gray-300 text-3xl" />
-                    </div>
-                    <p className="text-xl text-gray-500 mb-6 mt-4 font-medium">You haven't booked any events yet.</p>
-                    <Link to="/" className="inline-block bg-gray-900 hover:bg-black text-white font-bold py-3 px-8 rounded-lg transition shadow-md">
-                        Browse Events
-                    </Link>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {bookings.map((booking) => (
-                        <div key={booking._id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition border border-gray-100 flex flex-col">
-                            <div className="p-6 border-b border-gray-50 flex-grow">
-                                {booking.eventId ? (
-                                    <>
-                                        <div className="flex justify-between items-start mb-4">
-                                            <h3 className="text-lg font-bold text-gray-900 leading-tight">{booking.eventId.title}</h3>
-                                            <div className="flex flex-col gap-1 items-end">
-                                                <span className={`px-2 py-1 text-[10px] font-black rounded uppercase tracking-wider ${booking.status === 'confirmed' ? 'bg-green-100 text-green-700' :
-                                                    booking.status === 'cancelled' ? 'bg-red-100 text-red-700' :
-                                                        'bg-yellow-100 text-yellow-700'
-                                                    }`}>
-                                                    {booking.status}
-                                                </span>
-                                                {booking.status !== 'cancelled' && (
-                                                    <span className={`px-2 py-1 text-[10px] font-black rounded uppercase tracking-wider ${booking.paymentStatus === 'paid' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'
-                                                        }`}>
-                                                        {booking.paymentStatus.replace('_', ' ')}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="text-sm text-gray-500 mb-4 space-y-1">
-                                            <p><strong className="text-gray-700">Date:</strong> {new Date(booking.eventId.date).toLocaleDateString()}</p>
-                                            <p><strong className="text-gray-700">Amount:</strong> {booking.amount === 0 ? 'Free' : `₹${booking.amount}`}</p>
-                                            <p><strong className="text-gray-700">Requested:</strong> {new Date(booking.bookedAt).toLocaleDateString()}</p>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <p className="text-red-500 italic">Event details unavailable (might have been deleted)</p>
-                                )}
-                            </div>
-                            <div className="p-4 bg-gray-50 flex justify-between items-center shrink-0">
-                                {booking.eventId && booking.status !== 'cancelled' ? (
-                                    <>
-                                        <Link to={`/events/${booking.eventId._id}`} className="text-gray-900 font-semibold text-sm hover:underline">View Event</Link>
-                                        <button
-                                            onClick={() => cancelBooking(booking._id)}
-                                            className="text-red-500 font-semibold text-sm hover:text-red-700 transition flex items-center gap-1"
-                                        >
-                                            <FaTimesCircle /> Cancel
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className="w-full text-center text-sm text-gray-500 italic">Booking Cancelled</div>
-                                )}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-};
-
-export default UserDashboard;
+function BookingRow({ booking, onCancel }) { const event = booking.eventId; return <article className="flex flex-wrap items-center justify-between gap-4 py-4"><div className="flex min-w-0 items-center gap-3"><img src={event?.image || '/images/events/eventora-demo-01-01.svg'} alt="" className="h-14 w-16 rounded-lg bg-slate-100 object-cover" /><div className="min-w-0"><h3 className="truncate font-bold text-slate-950">{event?.title || 'Event details unavailable'}</h3><p className="mt-1 text-xs text-slate-500">{date(event?.date)} · {event?.city || event?.location || 'Location unavailable'} · {booking.quantity || 1} {booking.quantity === 1 ? 'seat' : 'seats'}</p><p className="mt-1 text-xs text-slate-500">Booked {date(booking.bookedAt)} · {money(booking.amount)}</p></div></div><div className="flex items-center gap-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${statusClass(booking.status)}`}>{booking.status}</span>{event && <Link to={`/events/${event._id}`} className="text-sm font-bold text-violet-700">Details</Link>}{onCancel && ['pending', 'confirmed'].includes(booking.status) && <button onClick={onCancel} className="text-sm font-bold text-rose-700">Cancel</button>}</div></article>; }
+function Empty({ title, text, link }) { return <div className="py-10 text-center"><h3 className="font-extrabold text-slate-900">{title}</h3><p className="mt-1 text-sm text-slate-500">{text}</p><Link to={link} className="mt-4 inline-flex rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white">Browse events</Link></div>; }
+function Pagination({ page, pages, setPage }) { if (!pages || pages < 2) return null; return <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4"><button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-40">Previous</button><span className="text-sm text-slate-600">Page {page} of {pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)} className="rounded-lg border px-3 py-2 text-sm font-bold disabled:opacity-40">Next</button></div>; }
+function ProfileField({ label, value }) { return <div><dt className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</dt><dd className="mt-1 font-semibold text-slate-900">{value || '—'}</dd></div>; }

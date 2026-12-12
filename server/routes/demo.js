@@ -1,0 +1,17 @@
+const express = require('express');
+const demo = require('../controllers/demoController');
+const router = express.Router();
+router.post('/session', demo.createSession);
+router.get('/workspace', demo.attach, demo.workspace);
+router.post('/bookings/:eventId', demo.attach, demo.userOnly, demo.book);
+router.delete('/bookings/:bookingRef', demo.attach, demo.userOnly, demo.cancel);
+router.post('/wishlist/:eventId', demo.attach, demo.userOnly, demo.wishlist);
+router.delete('/wishlist/:eventId', demo.attach, demo.userOnly, demo.removeWishlist);
+router.post('/waitlist/:eventId', demo.attach, demo.userOnly, demo.joinWaitlist);
+router.delete('/waitlist/:eventId', demo.attach, demo.userOnly, demo.leaveWaitlist);
+router.post('/tickets/:ticketRef/present', demo.attach, demo.userOnly, demo.demoTicketPresent);
+router.get('/tickets/:ticketRef.pdf', demo.attach, demo.userOnly, demo.demoTicketPdf);
+router.post('/admin/tickets/verify', demo.attach, demo.adminOnly, demo.adminVerify);
+router.post('/admin/tickets/check-in', demo.attach, demo.adminOnly, demo.adminCheckin);
+router.get('/admin/attendees/export', demo.attach, demo.adminOnly, demo.adminCsv);
+module.exports = router;
