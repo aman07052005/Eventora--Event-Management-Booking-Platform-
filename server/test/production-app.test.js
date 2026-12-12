@@ -21,6 +21,8 @@ test('production app serves the SPA, SVGs, hardens responses, and keeps unknown 
         assert.match(spa.headers.get('content-type'), /text\/html/);
         assert.equal(image.status, 200);
         assert.match(image.headers.get('content-type'), /image\/svg\+xml/);
+        assert.match(image.headers.get('cache-control'), /max-age=0/);
+        assert.match(image.headers.get('cache-control'), /must-revalidate/);
         assert.equal(unknownApi.status, 404);
         assert.match(unknownApi.headers.get('content-type'), /application\/json/);
         assert.equal((await unknownApi.json()).message, 'API route not found');

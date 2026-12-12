@@ -5,6 +5,7 @@
 <circle cx="790" cy="110" r="210" fill="url(#orb)" opacity=".78"/>
 <path d="M630 -50 C 1050 70, 620 340, 1280 440" fill="none" stroke="#9A8CFF" stroke-opacity=".42" stroke-width="2"/>
 <path d="M680 -50 C 1110 115, 720 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#9A8CFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><rect x="82" y="60" width="184" height="184" rx="28"/><rect x="116" y="94" width="116" height="116" rx="12"/><path d="M145 150h26l18-25 25 50h-25l-16 25-22-50h-24"/><path d="M110 36v24m38-24v24m38-24v24m38-24v24m-114 184v24m38-24v24m38-24v24m38-24v24M58 96h24m-24 40h24m-24 40h24m-24 40h24m184-120h24m-24 40h24m-24 40h24m-24 40h24"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#9A8CFF"/><text x="84" y="116" class="category">TECHNOLOGY</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  001</text>

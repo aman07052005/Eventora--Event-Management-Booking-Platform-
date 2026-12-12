@@ -5,6 +5,7 @@
 <circle cx="866" cy="110" r="234" fill="url(#orb)" opacity=".78"/>
 <path d="M662 -50 C 1068 70, 648 340, 1280 440" fill="none" stroke="#F2B9CF" stroke-opacity=".42" stroke-width="2"/>
 <path d="M706 -50 C 1124 115, 744 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#F2B9CF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M55 78c46-17 84-10 111 14v155c-27-24-65-31-111-14zm222 0c-46-17-84-10-111 14v155c27-24 65-31 111-14z"/><path d="M167 92v155m-80-127c22-6 41-4 57 6m-57 31c22-6 41-4 57 6m82-43c-22-6-41-4-57 6m57 31c-22-6-41-4-57 6"/><path d="M95 52h30m-15-15v30m130-13h21m-10-10v21"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#F2B9CF"/><text x="84" y="116" class="category">LITERATURE &amp; POETRY</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  073</text>

@@ -5,6 +5,7 @@
 <circle cx="828" cy="136" r="222" fill="url(#orb)" opacity=".78"/>
 <path d="M646 -50 C 1059 70, 634 340, 1280 440" fill="none" stroke="#A0D6F6" stroke-opacity=".42" stroke-width="2"/>
 <path d="M693 -50 C 1117 115, 732 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#A0D6F6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><circle cx="164" cy="154" r="28" fill="#A0D6F6" fill-opacity=".32"/><ellipse cx="164" cy="154" rx="108" ry="44" transform="rotate(-28 164 154)"/><ellipse cx="164" cy="154" rx="108" ry="44" transform="rotate(36 164 154)"/><circle cx="69" cy="207" r="14" fill="#A0D6F6"/><circle cx="243" cy="99" r="11" fill="#A0D6F6"/><circle cx="190" cy="257" r="8" fill="#A0D6F6"/><path d="M59 74h24m-12-12v24m187 130h30m-15-15v30"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#A0D6F6"/><text x="84" y="116" class="category">SCIENCE &amp; ASTRONOMY</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  062</text>

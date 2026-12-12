@@ -5,6 +5,7 @@
 <circle cx="904" cy="162" r="246" fill="url(#orb)" opacity=".78"/>
 <path d="M678 -50 C 1077 70, 662 340, 1280 440" fill="none" stroke="#B8D88D" stroke-opacity=".42" stroke-width="2"/>
 <path d="M719 -50 C 1131 115, 756 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#B8D88D" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M164 254c-4-49-7-106 18-164m-18 164c-42-10-69-36-80-77 42-1 68 24 80 77zm5-52c38-9 62-34 72-71-38 0-62 22-72 71zm-10-46c-34-8-56-29-65-62 34 0 56 19 65 62zm13 5c30-6 49-24 57-52-29 0-48 16-57 52z"/><path d="M81 278h167m-140-14 12 14-12 14m104-28 12 14-12 14"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#B8D88D"/><text x="84" y="116" class="category">ENVIRONMENT &amp; SUSTAINABILITY</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  069</text>

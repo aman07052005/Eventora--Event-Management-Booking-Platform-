@@ -4,6 +4,7 @@ import { FaCalendarAlt, FaMapMarkerAlt, FaRegClock, FaHeart, FaRegHeart } from '
 import { AuthContext } from '../context/AuthContext';
 import api from '../utils/axios';
 import { formatEventDate, formatEventTime } from '../utils/eventTime';
+import EventImage from './EventImage';
 
 export const formatPrice = (price) => Number(price) === 0 ? 'Free' : `₹${Number(price).toLocaleString('en-IN')}`;
 
@@ -20,13 +21,12 @@ const EventCard = ({ event }) => {
         <article className="event-card group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
             <Link to={`/events/${event._id}`} className="block focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-300" aria-label={`View details for ${event.title}`}>
                 <div className="relative h-56 overflow-hidden bg-slate-100">
-                    <img src={event.image?.startsWith('/') ? event.image : `/images/events/eventora-demo-01-01.svg`} alt={`${event.title} event artwork`} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" onError={(e) => { e.currentTarget.src = '/images/events/eventora-demo-01-01.svg'; }} />
-                    <div className="absolute inset-0 -z-0 flex items-center justify-center bg-gradient-to-br from-violet-100 to-slate-200 text-lg font-bold text-slate-500">{event.category}</div>
-                    <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-violet-800 shadow-sm">{event.category}</span>
-                    {event.demoId && <span className="absolute left-4 bottom-4 rounded-full bg-slate-950/85 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Demo listing</span>}
-                    {soldOut && <span className="absolute right-4 top-4 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Sold out</span>}
-                    {(status === 'completed' || status === 'cancelled') && <span className="absolute right-4 top-4 rounded-full bg-slate-700 px-3 py-1 text-xs font-semibold text-white">{status === 'completed' ? 'Completed' : 'Cancelled'}</span>}
-                    <span className="absolute bottom-4 right-4 rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-slate-900 shadow-sm">{formatPrice(event.ticketPrice)}</span>
+                    <EventImage src={event.image} alt={`${event.title} event artwork`} containerClassName="relative block h-full w-full" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" fallbackLabel={event.category} />
+                    <span className="absolute left-4 top-4 z-20 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-violet-800 shadow-sm">{event.category}</span>
+                    {event.demoId && <span className="absolute bottom-4 left-4 z-20 rounded-full bg-slate-950/85 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Demo listing</span>}
+                    {soldOut && <span className="absolute right-4 top-4 z-20 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">Sold out</span>}
+                    {(status === 'completed' || status === 'cancelled') && <span className="absolute right-4 top-4 z-20 rounded-full bg-slate-700 px-3 py-1 text-xs font-semibold text-white">{status === 'completed' ? 'Completed' : 'Cancelled'}</span>}
+                    <span className="absolute bottom-4 right-4 z-20 rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-slate-900 shadow-sm">{formatPrice(event.ticketPrice)}</span>
                 </div>
                 <div className="p-5">
                     <h3 className="line-clamp-2 min-h-[3.5rem] text-xl font-bold leading-snug text-slate-900">{event.title}</h3>

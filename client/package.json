@@ -8,6 +8,7 @@
         "build": "vite build",
         "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
         "test:filters": "node scripts/validate-event-filters.mjs",
+        "test:images": "node scripts/test-event-image.mjs",
         "preview": "vite preview"
     },
     "dependencies": {

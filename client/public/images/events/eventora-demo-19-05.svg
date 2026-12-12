@@ -5,6 +5,7 @@
 <circle cx="942" cy="136" r="258" fill="url(#orb)" opacity=".78"/>
 <path d="M694 -50 C 1086 70, 676 340, 1280 440" fill="none" stroke="#F4C983" stroke-opacity=".42" stroke-width="2"/>
 <path d="M732 -50 C 1138 115, 768 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#F4C983" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="m164 52 80 78-80 78-80-78z"/><path d="m164 52 0 156m-80-78h160m-80 78-8 35m8-35 20 35m-20-35 43 47m-43-47-50 49"/><circle cx="78" cy="241" r="18"/><circle cx="252" cy="243" r="18"/><path d="M54 284c16-25 32-25 48 0m126 0c16-25 32-25 48 0"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#F4C983"/><text x="84" y="116" class="category">FAMILY &amp; RECREATION</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  095</text>

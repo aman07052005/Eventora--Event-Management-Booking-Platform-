@@ -5,6 +5,7 @@
 <circle cx="942" cy="110" r="258" fill="url(#orb)" opacity=".78"/>
 <path d="M694 -50 C 1086 70, 676 340, 1280 440" fill="none" stroke="#FFB86B" stroke-opacity=".42" stroke-width="2"/>
 <path d="M732 -50 C 1138 115, 768 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#FFB86B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><circle cx="166" cy="150" r="94"/><circle cx="166" cy="150" r="62"/><circle cx="166" cy="150" r="12" fill="#FFB86B"/><path d="M166 56v82m0 0a22 22 0 1 0 18 22V88l52-13v62m0 0a22 22 0 1 0 18 22V52z"/><path d="M58 265V211m36 54V180m36 85V225m36 40V196m36 69V165m36 100V211"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#FFB86B"/><text x="84" y="116" class="category">MUSIC</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  010</text>

@@ -5,6 +5,7 @@
 <circle cx="828" cy="110" r="222" fill="url(#orb)" opacity=".78"/>
 <path d="M646 -50 C 1059 70, 634 340, 1280 440" fill="none" stroke="#B19AFF" stroke-opacity=".42" stroke-width="2"/>
 <path d="M693 -50 C 1117 115, 732 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#B19AFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M83 115c9-34 30-51 59-51h44c29 0 50 17 59 51l31 99c9 28-18 47-40 28l-44-38h-56l-44 38c-22 19-49 0-40-28z"/><path d="M112 122v54m-27-27h54"/><circle cx="212" cy="132" r="8" fill="#B19AFF"/><circle cx="238" cy="157" r="8" fill="#B19AFF"/><path d="M166 95v15"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#B19AFF"/><text x="84" y="116" class="category">GAMING &amp; ESPORTS</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  052</text>

@@ -5,6 +5,7 @@
 <circle cx="904" cy="110" r="246" fill="url(#orb)" opacity=".78"/>
 <path d="M678 -50 C 1077 70, 662 340, 1280 440" fill="none" stroke="#E2A5CE" stroke-opacity=".42" stroke-width="2"/>
 <path d="M719 -50 C 1131 115, 756 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#E2A5CE" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M163 54c-61 0-110 43-110 98 0 51 40 88 84 88h24c13 0 21-13 14-24-7-12 1-27 15-27h21c32 0 55-24 55-55 0-45-44-80-103-80z" fill="#E2A5CE" fill-opacity=".18"/><circle cx="108" cy="129" r="11" fill="#E2A5CE"/><circle cx="145" cy="94" r="11" fill="#E2A5CE"/><circle cx="191" cy="99" r="11" fill="#E2A5CE"/><circle cx="224" cy="133" r="11" fill="#E2A5CE"/><path d="m197 247 65-91 20 15-65 91-31 10z"/><path d="m255 164 20-28 22 16-20 28"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#E2A5CE"/><text x="84" y="116" class="category">ART</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  019</text>

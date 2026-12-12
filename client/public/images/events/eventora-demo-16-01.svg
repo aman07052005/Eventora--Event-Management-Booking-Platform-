@@ -5,6 +5,7 @@
 <circle cx="790" cy="110" r="210" fill="url(#orb)" opacity=".78"/>
 <path d="M630 -50 C 1050 70, 620 340, 1280 440" fill="none" stroke="#A7D3DD" stroke-opacity=".42" stroke-width="2"/>
 <path d="M680 -50 C 1110 115, 720 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#A7D3DD" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><rect x="51" y="89" width="226" height="157" rx="24"/><path d="m103 89 19-34h75l20 34"/><circle cx="163" cy="168" r="57"/><circle cx="163" cy="168" r="34"/><circle cx="251" cy="119" r="8" fill="#A7D3DD"/><path d="M83 224 117 190l29 29 24-23 45 48"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#A7D3DD"/><text x="84" y="116" class="category">PHOTOGRAPHY &amp; CINEMATOGRAPHY</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  076</text>

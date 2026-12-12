@@ -5,6 +5,7 @@
 <circle cx="942" cy="110" r="258" fill="url(#orb)" opacity=".78"/>
 <path d="M694 -50 C 1086 70, 676 340, 1280 440" fill="none" stroke="#EAA0B5" stroke-opacity=".42" stroke-width="2"/>
 <path d="M732 -50 C 1138 115, 768 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#EAA0B5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M67 85c40-24 85-24 124 0v109c-39 24-84 24-124 0z"/><path d="M145 85c39-24 84-24 124 0v109c-40 24-85 24-124 0z"/><path d="M96 136h17m-17 21 17-9m90-12h17m-17 21 17-9"/><path d="M77 241c24 17 47 17 70 0m20 0c24 17 47 17 70 0"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#EAA0B5"/><text x="84" y="116" class="category">COMEDY &amp; PERFORMING ARTS</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  100</text>

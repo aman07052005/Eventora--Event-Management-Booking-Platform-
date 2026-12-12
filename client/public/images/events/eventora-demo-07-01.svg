@@ -5,6 +5,7 @@
 <circle cx="790" cy="110" r="210" fill="url(#orb)" opacity=".78"/>
 <path d="M630 -50 C 1050 70, 620 340, 1280 440" fill="none" stroke="#D0D7A1" stroke-opacity=".42" stroke-width="2"/>
 <path d="M680 -50 C 1110 115, 720 350, 1280 490" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+<g transform="translate(700 130)" fill="none" stroke="#D0D7A1" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><circle cx="164" cy="98" r="36" fill="#D0D7A1" fill-opacity=".28"/><path d="M164 244c-9-52-7-93 0-125m0 125c-43-12-71-38-83-77 43-2 71 23 83 77zm0 0c43-12 71-38 83-77-43-2-71 23-83 77zm0-5c-54-3-89-22-106-57 44-13 81 6 106 57zm0 0c54-3 89-22 106-57-44-13-81 6-106 57zm-90 38h180"/></g>
 <path d="M0 558 C 210 505, 430 670, 690 586 S 1030 522, 1200 586 V675 H0Z" fill="#081221" opacity=".32"/>
 <rect x="84" y="76" width="52" height="5" rx="2.5" fill="#D0D7A1"/><text x="84" y="116" class="category">WELLNESS</text>
 <text x="1080" y="112" text-anchor="end" class="index">EVENTORA  /  031</text>
