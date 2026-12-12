@@ -1,8 +1,9 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaCalendarAlt, FaMapMarkerAlt, FaRegClock, FaHeart, FaRegHeart } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
-import api from '../utils/axios';
+import { useEventActions } from '../context/EventActionsContext';
+import { useToast } from '../context/ToastContext';
 import { formatEventDate, formatEventTime } from '../utils/eventTime';
 import EventImage from './EventImage';
 
@@ -11,10 +12,21 @@ export const formatPrice = (price) => Number(price) === 0 ? 'Free' : `₹${Numbe
 const EventCard = ({ event }) => {
     const { user } = useContext(AuthContext);
     const navigate = useNavigate();
-    const [saved, setSaved] = useState(false);
-    const [notice, setNotice] = useState('');
-    useEffect(() => { let active = true; if (user?.role === 'user') { const route = user.isDemoSession ? '/demo/workspace' : '/dashboard/user/wishlist'; api.get(route).then(({ data }) => { if (!active) return; const items = user.isDemoSession ? data.wishlist : data; setSaved(items.some((item) => (item.eventId?._id || item.eventId) === event._id)); }).catch(() => {}); } return () => { active = false; }; }, [event._id, user]);
-    const toggleSaved = async (e) => { e.preventDefault(); e.stopPropagation(); if (!user) return navigate('/login', { state: { from: `/events/${event._id}` } }); if (user.role !== 'user') return; try { const route = user.isDemoSession ? `/demo/wishlist/${event._id}` : `/dashboard/user/wishlist/${event._id}`; if (saved) await api.delete(route); else await api.post(route); setSaved(!saved); setNotice(saved ? 'Removed from wishlist' : 'Saved to wishlist'); window.setTimeout(() => setNotice(''), 2200); } catch (error) { setNotice(error.response?.data?.message || 'Could not update wishlist'); } };
+    const { wishlistIds, wishlistLoadingIds, wishlistReady, toggleWishlist } = useEventActions();
+    const { showToast } = useToast();
+    const eventId = String(event._id);
+    const saved = wishlistIds.has(eventId);
+    const saving = wishlistLoadingIds.has(eventId);
+    const toggleSaved = async () => {
+        if (!user) return navigate('/login', { state: { from: `/events/${event._id}` } });
+        if (user.role !== 'user' || !wishlistReady || saving) return;
+        try {
+            const result = await toggleWishlist(eventId);
+            if (result) showToast(result.saved ? 'Event saved to your wishlist.' : 'Event removed from your wishlist.', { type: 'success' });
+        } catch (error) {
+            showToast(error.response?.data?.message || 'Unable to update your wishlist. Please try again.', { type: 'error' });
+        }
+    };
     const status = event.eventStatus || (event.status === 'cancelled' ? 'cancelled' : new Date(event.date) <= new Date() ? 'completed' : Number(event.availableSeats) <= 0 ? 'sold_out' : 'upcoming');
     const soldOut = status === 'sold_out';
     return (
@@ -41,8 +53,7 @@ const EventCard = ({ event }) => {
                     </div>
                 </div>
             </Link>
-            {user?.role !== 'admin' && <button type="button" onClick={toggleSaved} aria-label={saved ? `Remove ${event.title} from wishlist` : `Save ${event.title} to wishlist`} aria-pressed={saved} className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-rose-600 shadow transition hover:scale-105">{saved ? <FaHeart /> : <FaRegHeart />}</button>}
-            {notice && <span role="status" className="absolute right-3 top-14 z-10 rounded-lg bg-slate-950/90 px-3 py-2 text-xs font-semibold text-white">{notice}</span>}
+            {user?.role !== 'admin' && <button type="button" onClick={toggleSaved} disabled={saving || (user?.role === 'user' && !wishlistReady)} aria-label={saved ? `Remove ${event.title} from wishlist` : `Save ${event.title} to wishlist`} aria-pressed={saved} aria-busy={saving} className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-rose-600 shadow transition hover:scale-105 disabled:cursor-wait disabled:opacity-60">{saved ? <FaHeart /> : <FaRegHeart />}</button>}
         </article>
     );
 };

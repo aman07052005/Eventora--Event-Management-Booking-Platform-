@@ -210,3 +210,47 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+.eventora-toast-region {
+  position: fixed;
+  z-index: 60;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  left: max(1rem, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .75rem;
+  pointer-events: none;
+}
+.eventora-toast {
+  display: grid;
+  width: min(100%, 26rem);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .75rem;
+  padding: .9rem 1rem;
+  border: 1px solid rgb(var(--border-rgb));
+  border-radius: 1rem;
+  color: rgb(var(--text-rgb));
+  background: rgb(var(--surface-rgb));
+  box-shadow: 0 14px 38px rgb(var(--shadow-rgb) / .22);
+  pointer-events: auto;
+  animation: eventora-toast-in 160ms ease-out both;
+}
+.eventora-toast--success { border-color: rgb(var(--success-strong-rgb) / .45); background: rgb(var(--success-bg-rgb)); color: rgb(var(--success-text-rgb)); }
+.eventora-toast--error { border-color: rgb(var(--danger-border-rgb)); background: rgb(var(--danger-bg-rgb)); color: rgb(var(--danger-text-rgb)); }
+.eventora-toast--warning { border-color: rgb(var(--warning-strong-rgb) / .45); background: rgb(var(--warning-bg-rgb)); color: rgb(var(--warning-text-rgb)); }
+.eventora-toast--info { border-color: rgb(var(--info-text-rgb) / .35); background: rgb(var(--info-bg-rgb)); color: rgb(var(--info-text-rgb)); }
+.eventora-toast__icon { margin-top: .15rem; }
+.eventora-toast__message { margin: 0; font-size: .875rem; font-weight: 650; line-height: 1.45; }
+.eventora-toast__dismiss { display: inline-flex; min-width: 2rem; min-height: 2rem; align-items: center; justify-content: center; margin: -.35rem -.45rem 0 0; border-radius: .5rem; color: inherit; opacity: .75; }
+.eventora-toast__dismiss:hover, .eventora-toast__dismiss:focus-visible { opacity: 1; background: rgb(var(--text-rgb) / .08); }
+@keyframes eventora-toast-in { from { opacity: 0; transform: translateY(-.4rem); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 639px) {
+  .eventora-toast-region { top: max(.75rem, env(safe-area-inset-top)); right: max(.75rem, env(safe-area-inset-right)); left: max(.75rem, env(safe-area-inset-left)); align-items: stretch; }
+  .eventora-toast { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eventora-toast { animation: none; }
+}

@@ -11,6 +11,8 @@
         "test:themes": "node scripts/test-theme-preference.mjs",
         "test:theme-contrast": "node scripts/test-theme-contrast.mjs",
         "test:images": "node scripts/test-event-image.mjs",
+        "test:actions": "node --test scripts/event-actions.test.mjs",
+        "test:actions:browser": "node scripts/test-event-actions-browser.mjs",
         "preview": "vite preview"
     },
     "dependencies": {
