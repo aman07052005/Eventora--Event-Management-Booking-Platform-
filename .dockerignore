@@ -31,4 +31,7 @@ docs
 *.jpg
 *.jpeg
 *.webp
+# These are runtime application assets, not generated screenshots.
+!client/public/images/events/**
+!client/public/images/cities/**
 *.zip

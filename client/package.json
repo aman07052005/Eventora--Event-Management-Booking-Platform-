@@ -8,6 +8,8 @@
         "build": "vite build",
         "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
         "test:filters": "node scripts/validate-event-filters.mjs",
+        "test:themes": "node scripts/test-theme-preference.mjs",
+        "test:theme-contrast": "node scripts/test-theme-contrast.mjs",
         "test:images": "node scripts/test-event-image.mjs",
         "preview": "vite preview"
     },

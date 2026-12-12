@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FaArrowRight, FaSignOutAlt, FaTicketAlt } from 'react-icons/fa';
+import ThemeSelector from './ThemeSelector';
 
 export default function DashboardShell({ title, subtitle, user, onLogout, navigation, current, onChange, children, action }) {
     return <div className="min-h-[calc(100vh-72px)] bg-slate-50">
@@ -15,7 +16,7 @@ export default function DashboardShell({ title, subtitle, user, onLogout, naviga
             <main className="min-w-0">
                 <header className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm sm:px-7">
                     <div><p className="eyebrow">{subtitle}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">{title}</h1></div>
-                    <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold text-slate-900">{user?.name}</p><p className="text-xs text-slate-500">{user?.email}</p></div><button onClick={onLogout} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-violet-500 hover:text-violet-700"><FaSignOutAlt aria-hidden="true" /><span className="hidden sm:inline">Log out</span></button></div>
+                    <div className="flex flex-wrap items-center justify-end gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold text-slate-900">{user?.name}</p><p className="text-xs text-slate-500">{user?.email}</p></div><ThemeSelector compact /><button onClick={onLogout} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-700 transition hover:border-violet-500 hover:text-violet-700"><FaSignOutAlt aria-hidden="true" /><span className="hidden sm:inline">Log out</span></button></div>
                 </header>
                 {action && <div className="mb-6 flex justify-end">{action}</div>}
                 {children}

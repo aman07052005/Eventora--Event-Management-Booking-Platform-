@@ -15,6 +15,7 @@
         "db:init-users": "node scripts/initializeLocalMongoUsers.js",
         "db:stop": "node scripts/stopLocalMongo.js",
         "accounts:local": "node scripts/provisionLocalTestAccounts.js",
+        "admin:provision:production": "node scripts/provisionProductionAdmin.js",
         "migrate:demo-event-times": "node scripts/reconcileDemoEventTimes.js",
         "migrate:demo-tickets": "node scripts/migrateDemoTickets.js",
         "seed:cloud-demo": "node scripts/seedCloudDemo.js",

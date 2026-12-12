@@ -17,11 +17,19 @@
 
 ## Authentication, OTP, and mail
 
-- Public registration always creates role `user`; no client field can create an administrator. Admin routes check the current database user's role. Local account provisioning and file-mail capture scripts require guarded development-only settings and have no production API route.
+- Public registration always creates role `user`; no client field can create an administrator. Admin routes check the current database user's role. `server/scripts/provisionProductionAdmin.js` is a separate, interactive, owner-run command; it is not mounted as an API route and is not part of application startup.
 - Passwords use bcrypt cost 12 at registration. Missing accounts and wrong passwords return the same 401 response. Demo seed users are flagged and cannot use normal login.
 - JWT lifetime defaults to 12 hours (overridable by `JWT_EXPIRES_IN`). Bearer demo JWTs carry an explicit `demo` claim and route to isolated demo middleware; normal auth loads a `User` document, so a `DemoSession` ID is not a real user.
 - Verification codes use cryptographic randomness, expire after five minutes (TTL plus an explicit age check), allow five guesses, are consumed once, and cannot be resent within the default 60 seconds. Auth and booking OTP endpoints have per-IP limits. OTP values and provider responses are not logged.
 - Production registration and email-OTP booking require a verified Brevo sender; otherwise the API returns `503` before creating verification state. The Brevo API key, sender, and verification flag are environment-only. Calls use HTTPS with a ten-second timeout. File-backed `.eml` delivery is restricted to explicit development mode. Synthetic `@example.test` notifications and demo actions are suppressed.
+
+## One-time production administrator provisioning
+
+- Run `node .\server\scripts\provisionProductionAdmin.js` from the repository root on the owner's local machine. The script reads only the ignored `server/.env.cloud-seed` for `MONGO_URI`; it accepts no URI or credentials on the command line.
+- It requires a credentialed `mongodb+srv` Atlas URI for `eventora_demo`, exact interactive confirmation of the Atlas hostname and database name, an owner email outside reserved synthetic/demo domains, and a second confirmation before sending an OTP.
+- The verified Brevo sender is confirmed interactively. On Windows, administrator passwords and OTPs use PowerShell's masked `Read-Host -AsSecureString`; the API key is read directly from the clipboard only after the owner types `READ COPIED BREVO KEY`, avoiding raw terminal paste parsing. The API key, administrator password, password confirmation, and OTP are not echoed or written to disk. Before requesting administrator details, the script makes a read-only `GET /v3/smtp/templates?limit=1` authentication preflight using the captured API key; OTP delivery uses that same key. The script sends the existing five-minute `account_verification` OTP and requires it to be consumed before creation.
+- A final `CREATE EVENTORA ADMIN` confirmation is required. The command creates a new `role: admin`, `isVerified: true`, `isDemo: false`, `isLocalTest: false` user with a bcrypt cost-12 password hash. It refuses an existing email, any existing production owner admin, or an unverified OTP. It never promotes or edits another account and does not seed or modify events, bookings, tickets, or demo users.
+- Use the normal `/login` page after the command reports success. Re-running the command is refused while a production owner admin exists.
 
 ## Data operations
 
