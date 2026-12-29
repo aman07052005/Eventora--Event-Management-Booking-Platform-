@@ -19,7 +19,7 @@ function createApp(config) {
             directives: {
                 defaultSrc: ["'self'"], baseUri: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"],
                 formAction: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"],
-                imgSrc: ["'self'", 'data:', 'blob:'], fontSrc: ["'self'", 'data:'], connectSrc: ["'self'"],
+                imgSrc: ["'self'", 'https://images.unsplash.com', 'data:', 'blob:'], fontSrc: ["'self'", 'data:'], connectSrc: ["'self'"],
                 upgradeInsecureRequests: config.production ? [] : null
             }
         },

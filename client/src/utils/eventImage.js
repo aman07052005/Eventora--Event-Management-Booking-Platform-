@@ -22,6 +22,11 @@ export function resolveEventImage(source, origin = globalThis.location?.origin |
         if (url.origin === origin || url.pathname.startsWith('/images/events/')) {
             return `${resolveLocalAssetPath(url.pathname)}${url.search}${url.hash}`;
         }
+        // Allow HTTPS-hosted Unsplash event artwork. Keep the external image
+        // host allowlist narrow so arbitrary third-party URLs remain blocked.
+        if (url.protocol === 'https:' && url.hostname === 'images.unsplash.com') {
+            return url.href;
+        }
     } catch {
         return FALLBACK_EVENT_IMAGE;
     }
